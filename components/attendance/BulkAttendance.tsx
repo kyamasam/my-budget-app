@@ -32,6 +32,7 @@ import { AttendanceService } from "@/services/attendanceService";
 import { siteService, Worker } from "@/services/siteService";
 import useFetch from "@/services/useFetch";
 import { useSiteStore } from "@/store/siteStore";
+import AppleStyleHeader from "../common/AppleStyleHeader";
 import translations from "./translations.json";
 
 const CalendarPicker = ({
@@ -216,7 +217,9 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
     new Date().toISOString().split("T")[0]
   );
   const [selectedUsers, setSelectedUsers] = useState<SelectedUser[]>([]);
-  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<
+    AttendanceRecord[]
+  >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
@@ -230,19 +233,16 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
   });
 
   // Fetch all sites for site selector
-  const {
-    data: sitesResponse,
-    loading: sitesLoading,
-    error: sitesError,
-    refetch: refetchSites,
-  } = useFetch(
-    async () => {
-      return await siteService.getSites();
-    },
-    true
-  );
+  // const {
+  //   data: sitesResponse,
+  //   loading: sitesLoading,
+  //   error: sitesError,
+  //   refetch: refetchSites,
+  // } = useFetch(async () => {
+  //   return await siteService.getSites();
+  // }, true);
 
-  const sites = sitesResponse?.data || [];
+  // const sites = sitesResponse?.data || [];
 
   // Fetch site workers using the siteService
   const {
@@ -250,24 +250,18 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
     loading: workersLoading,
     error: workersError,
     refetch: refetchWorkers,
-  } = useFetch(
-    async () => {
-      if (!selectedSite?.id) {
-        throw new Error("No site selected");
-      }
-      return await siteService.getWorkers();
-    },
-    !!selectedSite?.id
-  );
+  } = useFetch(async () => {
+    if (!selectedSite?.id) {
+      throw new Error("No site selected");
+    }
+    return await siteService.getWorkers(selectedSite?.id);
+  }, !!selectedSite?.id);
 
   const workers = selectedSite?.members || [];
 
-  console.log('wokerssss----',workersResponse);
-  
-
-  // Handle site selection from site selector
+  // // Handle site selection from site selector
   const handleSiteSelect = (site: any) => {
-    setSelectedSite(site);
+    // setSelectedSite(site);
     // Clear selected users and attendance records when site changes
     setSelectedUsers([]);
     setAttendanceRecords([]);
@@ -276,11 +270,16 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
   };
 
   // Fetch attendance records when site or date changes
+
   useEffect(() => {
     if (selectedSite?.id && selectedDate) {
       fetchAttendanceForDate();
     }
   }, [selectedSite?.id, selectedDate]);
+
+  useEffect(() => {
+    console.log("|||||||||||||||||||| my selected site");
+  }, []);
 
   // Auto-clear success message
   useEffect(() => {
@@ -290,27 +289,25 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
     }
   }, [successMessage]);
 
-  console.log('|||||||||||||||||||| my selected site',selectedSite);
-  
-
   const fetchAttendanceForDate = async () => {
     if (!selectedSite?.id) return;
 
     setAttendanceLoading(true);
     setAttendanceError(null);
-    
+
     try {
       const response = await AttendanceService.fetchAttendanceForDate(
         selectedSite.id,
         selectedDate
       );
-      
+
       if (response.success) {
         setAttendanceRecords(response.data || []);
       } else {
-        const errorMessage = typeof response.error === 'string' 
-          ? response.error 
-          : response.error?.message || "Failed to fetch attendance";
+        const errorMessage =
+          typeof response.error === "string"
+            ? response.error
+            : response.error?.message || "Failed to fetch attendance";
         setAttendanceError(errorMessage);
         setAttendanceRecords([]);
       }
@@ -336,25 +333,29 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
     const isSelected = selectedUsers.some((user) => user.user_id === userId);
 
     if (isSelected) {
-      setSelectedUsers(prev => prev.filter(user => user.user_id !== userId));
+      setSelectedUsers((prev) =>
+        prev.filter((user) => user.user_id !== userId)
+      );
     } else {
-      const existingRecord = attendanceRecords.find(record => record.user_id === userId);
+      const existingRecord = attendanceRecords.find(
+        (record) => record.user_id === userId
+      );
       const defaultPresent = existingRecord ? existingRecord.is_present : true;
-      
-      setSelectedUsers(prev => [
+
+      setSelectedUsers((prev) => [
         ...prev,
         {
           user_id: userId,
           user_name: worker.name,
           is_present: defaultPresent,
-        }
+        },
       ]);
     }
   };
 
   const toggleSelectedUserAttendance = (userId: number) => {
-    setSelectedUsers(prev =>
-      prev.map(user =>
+    setSelectedUsers((prev) =>
+      prev.map((user) =>
         user.user_id === userId
           ? { ...user, is_present: !user.is_present }
           : user
@@ -363,12 +364,14 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
   };
 
   const removeUserFromSelection = (userId: number) => {
-    setSelectedUsers(prev => prev.filter(user => user.user_id !== userId));
+    setSelectedUsers((prev) => prev.filter((user) => user.user_id !== userId));
   };
 
   const selectAllUsers = (availableWorkers: Worker[]) => {
-    const newSelectedUsers: SelectedUser[] = availableWorkers.map(worker => {
-      const existingRecord = attendanceRecords.find(record => record.user_id === worker.id);
+    const newSelectedUsers: SelectedUser[] = availableWorkers.map((worker) => {
+      const existingRecord = attendanceRecords.find(
+        (record) => record.user_id === worker.id
+      );
       return {
         user_id: worker.id,
         user_name: worker.name,
@@ -379,14 +382,14 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
   };
 
   const markAllSelectedPresent = () => {
-    setSelectedUsers(prev =>
-      prev.map(user => ({ ...user, is_present: true }))
+    setSelectedUsers((prev) =>
+      prev.map((user) => ({ ...user, is_present: true }))
     );
   };
 
   const markAllSelectedAbsent = () => {
-    setSelectedUsers(prev =>
-      prev.map(user => ({ ...user, is_present: false }))
+    setSelectedUsers((prev) =>
+      prev.map((user) => ({ ...user, is_present: false }))
     );
   };
 
@@ -407,7 +410,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
 
     setIsSubmitting(true);
     try {
-      const attendanceData = selectedUsers.map(user => ({
+      const attendanceData = selectedUsers.map((user) => ({
         user_id: user.user_id,
         is_present: user.is_present,
       }));
@@ -419,7 +422,8 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
       );
 
       // Validate payload
-      const validation = AttendanceService.validateBulkAttendancePayload(payload);
+      const validation =
+        AttendanceService.validateBulkAttendancePayload(payload);
       if (!validation.isValid) {
         Alert.alert(t("error"), validation.errors.join("\n"));
         return;
@@ -429,15 +433,18 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
 
       if (response.success) {
         setSuccessMessage(
-          `Attendance marked successfully for ${selectedUsers.length} users on ${formatDisplayDate(selectedDate)}`
+          `Attendance marked successfully for ${
+            selectedUsers.length
+          } users on ${formatDisplayDate(selectedDate)}`
         );
         setSelectedUsers([]);
         await fetchAttendanceForDate(); // Refresh attendance records
         showToast("Attendance submitted successfully!");
       } else {
-        const errorMessage = typeof response.error === 'string' 
-          ? response.error 
-          : response.error?.message || "Failed to submit attendance";
+        const errorMessage =
+          typeof response.error === "string"
+            ? response.error
+            : response.error?.message || "Failed to submit attendance";
         Alert.alert(t("error"), errorMessage);
       }
     } catch (error) {
@@ -823,9 +830,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
         </View>
         <View className="flex-1">
           <Text className="text-base font-medium text-app-text-primary flext items-center gap-2">
-            {worker?.user.first_name}
-            -
-            {worker?.user.last_name}
+            {worker?.user.first_name}-{worker?.user.last_name}
           </Text>
           {worker.staff_number && (
             <Text className="text-sm text-app-text-secondary">
@@ -858,9 +863,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
               : "border-app-border"
           }`}
         >
-          {isSelected && (
-            <Text className="text-white text-xs">✓</Text>
-          )}
+          {isSelected && <Text className="text-white text-xs">✓</Text>}
         </View>
       </TouchableOpacity>
     );
@@ -879,9 +882,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
             <TouchableOpacity
               onPress={() => {
                 selectAllUsers(workers);
-                showToast(
-                  `${workers.length} users selected`
-                );
+                showToast(`${workers.length} users selected`);
               }}
               className="mb-3 py-2 px-3 bg-app-surface-variant rounded-lg"
             >
@@ -897,7 +898,9 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
               <View className="py-8 items-center">
                 <ActivityIndicator size="large" color="#4CAF50" />
                 <Text className="text-app-text-secondary mt-2">
-                  {workersLoading ? "Loading workers..." : "Loading attendance..."}
+                  {workersLoading
+                    ? "Loading workers..."
+                    : "Loading attendance..."}
                 </Text>
               </View>
             ) : workersError ? (
@@ -983,20 +986,11 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
         />
       )}
 
-      {/* Header */}
-      <View className="px-4 pt-12 pb-4 flex-row items-center border-b border-app-border bg-white">
-        <TouchableOpacity onPress={() => router.back()} className="mr-4">
-          <Text className="text-2xl text-app-text-primary">←</Text>
-        </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-xl font-semibold text-app-text-primary">
-            {t("bulkAttendance") || "Bulk Attendance"}
-          </Text>
-          <Text className="text-sm text-app-text-secondary">
-            {selectedSite.name}
-          </Text>
-        </View>
-      </View>
+      <AppleStyleHeader
+        title={t("bulkAttendance") || "Bulk Attendance"}
+        subText={selectedSite.name}
+      />
+
 
       {/* Success Banner */}
       {successMessage && (
@@ -1013,10 +1007,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
           <Text className="text-red-800 font-medium mb-2">
             {attendanceError || workersError?.message || "An error occurred"}
           </Text>
-          <TouchableOpacity 
-            onPress={handleRefresh} 
-            className="mt-2 self-start"
-          >
+          <TouchableOpacity onPress={handleRefresh} className="mt-2 self-start">
             <Text className="text-red-800 underline text-sm">
               {t("retry") || "Retry"}
             </Text>
@@ -1028,9 +1019,9 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
       <ScrollView
         className="flex-1"
         refreshControl={
-          <RefreshControl 
-            refreshing={workersLoading || attendanceLoading} 
-            onRefresh={handleRefresh} 
+          <RefreshControl
+            refreshing={workersLoading || attendanceLoading}
+            onRefresh={handleRefresh}
           />
         }
       >

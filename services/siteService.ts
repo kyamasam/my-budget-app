@@ -41,7 +41,7 @@ interface Worker {
   email: string;
   staff_number: string;
   status: string;
-  role: 'Manager' | 'Member';
+  role: "Manager" | "Member";
 }
 
 interface PhoneNumberInput {
@@ -84,7 +84,11 @@ interface SiteServiceResponse<T = any> {
 }
 
 // Translation helper
-const getErrorMessage = (key: string, defaultMessage: string, currentLanguage: string = "en"): string => {
+const getErrorMessage = (
+  key: string,
+  defaultMessage: string,
+  currentLanguage: string = "en"
+): string => {
   return (
     translations[currentLanguage]?.[key] ||
     translations["en"]?.[key] ||
@@ -120,7 +124,7 @@ class SiteService {
 
   async getSites(): Promise<SiteServiceResponse<Site[]>> {
     try {
-      const response = await apiRequest('GET', '/sites');
+      const response = await apiRequest("GET", "/sites/");
 
       if (response.success && response.data) {
         return {
@@ -131,25 +135,27 @@ class SiteService {
         return {
           success: false,
           error: {
-            message: response.error?.message || this.getTranslatedError(
-              "failedToFetchSite",
-              "Failed to fetch sites"
-            )
+            message:
+              response.error?.message ||
+              this.getTranslatedError(
+                "failedToFetchSite",
+                "Failed to fetch sites"
+              ),
           },
-          data: null
+          data: null,
         };
       }
     } catch (error) {
-      console.error('Error fetching sites:', error);
+      console.error("Error fetching sites:", error);
       return {
         success: false,
         error: {
           message: this.getTranslatedError(
             "failedToFetchSite",
             "Failed to fetch site data"
-          )
+          ),
         },
-        data: null
+        data: null,
       };
     }
   }
@@ -159,7 +165,7 @@ class SiteService {
    */
   async getCurrentSite(): Promise<SiteServiceResponse<Site>> {
     try {
-      const response = await apiRequest("GET", "/sites/current-site");
+      const response = await apiRequest("GET", "/sites/current-site/");
 
       if (response.success) {
         return {
@@ -254,9 +260,16 @@ class SiteService {
   /**
    * Add members to a specific site
    */
-  async addMembers(siteId: number, request: AddMembersRequest): Promise<SiteServiceResponse>  {
+  async addMembers(
+    siteId: number,
+    request: AddMembersRequest
+  ): Promise<SiteServiceResponse> {
     try {
-      const response = await apiRequest("POST", `/sites/${siteId}/add-members/`, request);
+      const response = await apiRequest(
+        "POST",
+        `/sites/${siteId}/add-members/`,
+        request
+      );
 
       if (response.success) {
         return {
@@ -295,9 +308,16 @@ class SiteService {
   /**
    * Add managers to a specific site
    */
-  async addManagers(siteId: number, request: AddManagersRequest): Promise<SiteServiceResponse> {
+  async addManagers(
+    siteId: number,
+    request: AddManagersRequest
+  ): Promise<SiteServiceResponse> {
     try {
-      const response = await apiRequest("POST", `/sites/${siteId}/add-managers/`, request);
+      const response = await apiRequest(
+        "POST",
+        `/sites/${siteId}/add-managers/`,
+        request
+      );
 
       if (response.success) {
         return {
@@ -392,12 +412,11 @@ class SiteService {
   /**
    * Get all workers (members + managers) for the current site
    */
-  async getWorkers(): Promise<SiteServiceResponse<Worker[]>> {
+  async getWorkers(siteId:number): Promise<SiteServiceResponse<Worker[]>> {
     try {
-      const siteResponse = await this.getCurrentSite();
+      const siteResponse = await this.getSiteById(siteId);
 
-      console.log('getting current', siteResponse);
-      
+      console.log("getting current", siteResponse);
 
       if (!siteResponse.success || !siteResponse.data) {
         return {
@@ -507,9 +526,11 @@ class SiteService {
     userIds: number[] = [],
     phoneNumbers: PhoneNumberInput[] = []
   ): AddMembersRequest {
-    console.log('ddsdsdsdsds',{user_ids: userIds,
-      phone_numbers: phoneNumbers});
-    
+    console.log("ddsdsdsdsds", {
+      user_ids: userIds,
+      phone_numbers: phoneNumbers,
+    });
+
     return {
       user_ids: userIds,
       phone_numbers: phoneNumbers,
@@ -534,7 +555,7 @@ class SiteService {
    */
   async getSiteById(siteId: number): Promise<SiteServiceResponse<Site>> {
     try {
-      const response = await apiRequest("GET", `/sites/${siteId}`);
+      const response = await apiRequest("GET", `/sites/${siteId}/`);
 
       if (response.success) {
         return {
@@ -632,6 +653,14 @@ export const siteService = SiteService.getInstance();
 
 // Export types for use in other files
 export type {
-  AddManagersRequest, AddMembersRequest, ApiResponse, PhoneNumberInput, Site, SiteManager, SiteMember, SiteServiceResponse, User,
-  Worker
+  AddManagersRequest,
+  AddMembersRequest,
+  ApiResponse,
+  PhoneNumberInput,
+  Site,
+  SiteManager,
+  SiteMember,
+  SiteServiceResponse,
+  User,
+  Worker,
 };

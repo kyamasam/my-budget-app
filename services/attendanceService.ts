@@ -45,15 +45,13 @@ export class AttendanceService {
     date: string
   ): Promise<AttendanceListResponse> {
     try {
-      console.log(`Fetching attendance for site ${siteId} on ${date}`);
+      console.log(
+        `***********Fetching attendance for site ${siteId} on ${date}`
+      );
 
       const response = await apiRequest(
         "GET",
-        `/attendance/list/?site=${siteId}&date=${date}`,
-        null,
-        {
-          "Content-Type": "application/json",
-        }
+        `/attendance/unpaged/?site=${siteId}&date=${date}`
       );
 
       console.log(

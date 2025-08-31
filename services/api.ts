@@ -38,7 +38,7 @@ const refreshAccessToken = async () => {
     const response = await axios.post(
       `${api.defaults.baseURL}/users/token/refresh/`,
       { refresh: refreshToken },
-      { timeout: 10000 }
+      { timeout: 100000000 }
     );
 
     const { access } = response.data;

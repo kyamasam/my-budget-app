@@ -23,7 +23,7 @@ export default function SmartSiteManager() {
   // Always start with site selection page
   if (showSiteSelection) {
     return (
-      <SitesComponent 
+      <SitesComponent
         onSiteSelect={(site) => {
           console.log('Setting selected site in store:', site);
           setSelectedSite(site); // This updates the Zustand store
@@ -46,13 +46,12 @@ export default function SmartSiteManager() {
   };
 
   const renderSiteDropdownItem = ({ item }) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       onPress={() => handleSwitchSite(item)}
-      className={`flex-row items-center p-3 ${
-        selectedSite?.id === item.id ? 'bg-app-primary-light' : 'bg-app-background'
-      }`}
+      className={`flex-row items-center p-3 ${selectedSite?.id === item.id ? 'bg-app-primary-light' : 'bg-app-background'
+        }`}
     >
-      <Image 
+      <Image
         source={{ uri: item.image }}
         className="w-10 h-10 rounded-lg mr-3"
         resizeMode="cover"
@@ -76,15 +75,15 @@ export default function SmartSiteManager() {
   return (
     <View className="flex-1 bg-app-background">
       <StatusBar barStyle="dark-content" backgroundColor="white" />
-      
+
       {/* Header with Site Dropdown */}
       <View className="px-4 pt-12 pb-4 border-b border-app-border">
         <View className="relative">
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => setShowDropdown(!showDropdown)}
             className="flex-row items-center bg-app-surface border border-app-border rounded-lg p-3 mb-3"
           >
-            <Image 
+            <Image
               source={{ uri: selectedSite.image }}
               className="w-8 h-8 rounded-lg mr-3"
               resizeMode="cover"
@@ -101,7 +100,7 @@ export default function SmartSiteManager() {
               ▼
             </Text>
           </TouchableOpacity>
-          
+
           {showDropdown && (
             <View className="absolute top-full left-0 right-0 bg-app-background border border-app-border rounded-lg shadow-lg z-50 max-h-64">
               <FlatList
@@ -111,8 +110,8 @@ export default function SmartSiteManager() {
                 showsVerticalScrollIndicator={false}
                 className="rounded-lg"
               />
-              
-              <TouchableOpacity 
+
+              <TouchableOpacity
                 onPress={handleBackToSiteSelection}
                 className="border-t border-app-divider p-3 bg-app-surface-variant"
               >
@@ -126,7 +125,7 @@ export default function SmartSiteManager() {
 
         {/* Page Title */}
         <Text className="text-xl font-semibold text-app-text-primary text-center">
-          {t('siteManagement')}
+          {t('viewAllSites')}
         </Text>
       </View>
 

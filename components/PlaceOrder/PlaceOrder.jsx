@@ -22,23 +22,23 @@ import translations from './translations.json';
 export default function PlaceOrderComponent() {
   const router = useRouter();
   const { t } = useTranslation(translations);
-  
+
   // Site store
   const { selectedSite } = useSiteStore();
 
   // Workers store
-  const { 
+  const {
     workers,
     selectedWorker,
     setWorkers,
     setSelectedWorker,
-    updateOrderQuantity, 
-    getWorkerOrders, 
-    getWorkerOrderTotal, 
+    updateOrderQuantity,
+    getWorkerOrders,
+    getWorkerOrderTotal,
     getWorkerOrderItemCount,
     clearWorkerOrders
   } = useWorkersStore();
-  
+
   // Local state
   const [successAnimation] = useState(new Animated.Value(0));
   const [showSuccess, setShowSuccess] = useState(false);
@@ -48,7 +48,7 @@ export default function PlaceOrderComponent() {
   const [foodItems, setFoodItems] = useState([]);
   const [loadingFood, setLoadingFood] = useState(true);
   const [foodError, setFoodError] = useState(null);
-  
+
   // State for tracking served workers
   const [servedWorkers, setServedWorkers] = useState(new Set());
 
@@ -65,7 +65,7 @@ export default function PlaceOrderComponent() {
   // Mark worker as served
   const markWorkerAsServed = (workerId) => {
     setServedWorkers(prev => new Set([...prev, workerId]));
-    
+
     // You can also save this to AsyncStorage for persistence across app restarts
     // saveServedWorkersToStorage([...servedWorkers, workerId]);
   };
@@ -88,11 +88,11 @@ export default function PlaceOrderComponent() {
     try {
       setLoadingFood(true);
       setFoodError(null);
-      
+
       const response = await apiRequest('GET', '/food/menus/');
 
       console.log('Food items response:', response);
-      
+
       if (response.success) {
         // Flatten all dishes from all menus into a single array
         const dishes = [];
@@ -112,7 +112,7 @@ export default function PlaceOrderComponent() {
             });
           });
         });
-        
+
         setFoodItems(dishes);
       } else {
         setFoodError(response.error?.message || 'Failed to load menu items');
@@ -130,15 +130,15 @@ export default function PlaceOrderComponent() {
     const fetchWorkers = async () => {
       if (selectedSite) {
         console.log('Fetching workers for site:', selectedSite);
-        
+
         setLoadingWorkers(true);
         setWorkersError(null);
 
         try {
-          const response = await apiRequest('GET', `/sites/${selectedSite?.id}`);
+          const response = await apiRequest('GET', `/sites/${selectedSite?.id}/`);
 
           console.log('Workers response--------:', response?.data?.members);
-          
+
           if (response.success && response.data?.members) {
             const siteWorkers = (response.data.members || [])
               .filter(member => member?.user) // Filter out members without user data
@@ -155,10 +155,10 @@ export default function PlaceOrderComponent() {
               }));
 
             console.log('Processed workers:', siteWorkers);
-            
+
             // Set workers in store
             setWorkers(siteWorkers);
-            
+
             // Auto-select first worker if none selected and workers available
             if (siteWorkers.length > 0 && !selectedWorker) {
               setSelectedWorker(siteWorkers[0]);
@@ -208,7 +208,7 @@ export default function PlaceOrderComponent() {
       console.warn('No worker selected');
       return null;
     }
-    
+
     const workerOrders = getWorkerOrders(selectedWorker.id);
     const orderData = {
       user_id: parseInt(selectedWorker.id),
@@ -226,7 +226,7 @@ export default function PlaceOrderComponent() {
 
   const submitOrder = async () => {
     const orderData = logOrderData();
-    
+
     if (!orderData || orderData.items.length === 0) {
       Alert.alert('No Items', 'Please add some items to the order first.');
       return;
@@ -239,8 +239,8 @@ export default function PlaceOrderComponent() {
         `${selectedWorker.name} has already been served today. Do you want to place another order?`,
         [
           { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Continue', 
+          {
+            text: 'Continue',
             onPress: () => proceedWithOrder(orderData)
           }
         ]
@@ -253,20 +253,20 @@ export default function PlaceOrderComponent() {
 
   const proceedWithOrder = async (orderData) => {
     setIsSubmitting(true);
-    
+
     try {
       const response = await apiRequest('POST', '/food/food-purchases/', orderData);
 
       console.log('Order submission response:', response);
-      
+
       if (response.success) {
         console.log('✅ Order submitted successfully:', response.data);
-        
+
         // Mark worker as served
         markWorkerAsServed(selectedWorker.id);
-        
+
         Alert.alert(
-          'Order Submitted!', 
+          'Order Submitted!',
           `Order for ${selectedWorker.name} has been placed successfully.`,
           [
             {
@@ -281,7 +281,7 @@ export default function PlaceOrderComponent() {
       } else {
         console.error('❌ Order submission failed:', response.error);
         Alert.alert(
-          'Order Failed', 
+          'Order Failed',
           `Failed to submit order: ${response.error}`,
           [{ text: 'OK' }]
         );
@@ -289,7 +289,7 @@ export default function PlaceOrderComponent() {
     } catch (error) {
       console.error('❌ Network error:', error);
       Alert.alert(
-        'Network Error', 
+        'Network Error',
         'Unable to connect to server. Please check your connection and try again.',
         [{ text: 'OK' }]
       );
@@ -303,12 +303,12 @@ export default function PlaceOrderComponent() {
       Alert.alert('No Worker Selected', 'Please select a worker first.');
       return;
     }
-    
+
     const currentOrders = getWorkerOrders(selectedWorker.id);
     const existingOrder = currentOrders.find(order => order.id === itemId);
     const currentQuantity = existingOrder ? existingOrder.quantity : 0;
     const newQuantity = Math.max(0, currentQuantity + change);
-    
+
     // If adding new item, add the full item object
     if (currentQuantity === 0 && change > 0) {
       const foodItem = foodItems.find(item => item.id === itemId);
@@ -318,7 +318,7 @@ export default function PlaceOrderComponent() {
     } else {
       updateOrderQuantity(selectedWorker.id, itemId, newQuantity);
     }
-    
+
     if (change > 0) {
       animateSuccess();
     }
@@ -398,41 +398,38 @@ export default function PlaceOrderComponent() {
               const isSelected = selectedWorker?.id === worker.id;
               const orderCount = getWorkerOrderItemCount(worker.id);
               const isServed = isWorkerServedToday(worker.id);
-              
+
               return (
                 <TouchableOpacity
                   key={worker.id}
                   onPress={() => setSelectedWorker(worker)}
-                  className={`relative items-center p-3 rounded-2xl min-w-[80px] ${
-                    isSelected ? 'bg-app-primary-light border-2 border-app-primary' : 'bg-app-surface'
-                  }`}
+                  className={`relative items-center p-3 rounded-2xl min-w-[80px] ${isSelected ? 'bg-app-primary-light border-2 border-app-primary' : 'bg-app-surface'
+                    }`}
                 >
                   <View className="relative">
-                    <Image 
+                    <Image
                       source={{ uri: worker.image }}
                       className="w-12 h-12 rounded-full"
                       resizeMode="cover"
                     />
-                    
+
                     {/* Served Status Indicator - Green dot at top-right */}
                     {isServed && (
                       <View className="absolute -top-1 -right-1 w-4 h-4 bg-app-primary rounded-full justify-center items-center border-2 border-white">
                         <Text className="text-white text-xs font-bold">✓</Text>
                       </View>
                     )}
-                    
+
                     {/* Order Count Badge - Only show if not served or if has current order */}
                     {orderCount > 0 && (
-                      <View className={`absolute -top-2 -left-2 w-6 h-6 bg-app-danger rounded-full justify-center items-center border-2 border-white ${
-                        isServed ? 'opacity-75' : ''
-                      }`}>
+                      <View className={`absolute -top-2 -left-2 w-6 h-6 bg-app-danger rounded-full justify-center items-center border-2 border-white ${isServed ? 'opacity-75' : ''
+                        }`}>
                         <Text className="text-white text-xs font-bold">{orderCount}</Text>
                       </View>
                     )}
                   </View>
-                  <Text className={`text-xs font-medium mt-2 text-center ${
-                    isSelected ? 'text-app-primary' : 'text-app-text-secondary'
-                  }`} numberOfLines={1}>
+                  <Text className={`text-xs font-medium mt-2 text-center ${isSelected ? 'text-app-primary' : 'text-app-text-secondary'
+                    }`} numberOfLines={1}>
                     {worker.name.split(' ')[0]}
                   </Text>
                   {isServed && (
@@ -452,14 +449,13 @@ export default function PlaceOrderComponent() {
   const renderFoodItem = ({ item, index }) => {
     const quantity = getItemQuantity(item.id);
     const isLeftColumn = index % 2 === 0;
-    
+
     return (
-      <View className={`w-[48%] bg-white rounded-2xl shadow-sm border border-app-border overflow-hidden mb-4 ${
-        isLeftColumn ? 'mr-1' : 'ml-1'
-      }`}>
+      <View className={`w-[48%] bg-white rounded-2xl shadow-sm border border-app-border overflow-hidden mb-4 ${isLeftColumn ? 'mr-1' : 'ml-1'
+        }`}>
         {/* Food Image */}
         <View className="relative">
-          <Image 
+          <Image
             source={{ uri: item.image }}
             className="w-full h-32"
             resizeMode="cover"
@@ -475,7 +471,7 @@ export default function PlaceOrderComponent() {
             </View>
           )}
         </View>
-        
+
         {/* Food Details */}
         <View className="p-3">
           <Text className="text-base font-bold text-app-text-primary mb-1" numberOfLines={1}>
@@ -484,11 +480,11 @@ export default function PlaceOrderComponent() {
           <Text className="text-xs text-app-text-secondary mb-3" numberOfLines={2}>
             {item.description}
           </Text>
-          
+
           {/* Quantity Controls */}
           {item.available ? (
             quantity === 0 ? (
-              <TouchableOpacity 
+              <TouchableOpacity
                 className="bg-app-primary py-2 px-4 rounded-full items-center"
                 onPress={() => updateQuantity(item.id, 1)}
               >
@@ -496,18 +492,18 @@ export default function PlaceOrderComponent() {
               </TouchableOpacity>
             ) : (
               <View className="flex-row items-center justify-between bg-app-surface-variant rounded-full p-1">
-                <TouchableOpacity 
+                <TouchableOpacity
                   className="w-8 h-8 bg-app-danger rounded-full justify-center items-center"
                   onPress={() => updateQuantity(item.id, -1)}
                 >
                   <Text className="text-white text-sm font-bold">−</Text>
                 </TouchableOpacity>
-                
+
                 <Text className="text-app-text-primary text-sm font-bold min-w-[20px] text-center">
                   {quantity}
                 </Text>
-                
-                <TouchableOpacity 
+
+                <TouchableOpacity
                   className="w-8 h-8 bg-app-primary rounded-full justify-center items-center"
                   onPress={() => updateQuantity(item.id, 1)}
                 >
@@ -533,7 +529,7 @@ export default function PlaceOrderComponent() {
     return (
       <View className="flex-1 bg-app-background">
         <StatusBar barStyle="dark-content" backgroundColor="white" />
-        
+
         <View className="px-4 pt-12 pb-4 flex-row items-center border-b border-app-border bg-white">
           <TouchableOpacity onPress={() => router.back()} className="mr-4">
             <Text className="text-2xl text-app-text-primary">←</Text>
@@ -551,7 +547,7 @@ export default function PlaceOrderComponent() {
           <Text className="text-app-text-secondary text-center mb-6">
             {t('noSiteDescription')}
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-app-primary px-6 py-3 rounded-lg"
             onPress={() => router.back()}
           >
@@ -565,7 +561,7 @@ export default function PlaceOrderComponent() {
   return (
     <View className="flex-1 bg-app-background">
       <StatusBar barStyle="dark-content" backgroundColor="white" />
-      
+
       {/* Header */}
       <View className="px-4 pt-12 pb-4 flex-row items-center border-b border-app-border bg-white">
         <TouchableOpacity onPress={() => router.back()} className="mr-4">
@@ -581,15 +577,14 @@ export default function PlaceOrderComponent() {
 
       {/* Selected Worker Info */}
       {selectedWorker ? (
-        <View className={`px-4 py-4 border-b border-app-border ${
-          isWorkerServedToday(selectedWorker.id) 
-            ? 'bg-app-primary-light/30' 
+        <View className={`px-4 py-4 border-b border-app-border ${isWorkerServedToday(selectedWorker.id)
+            ? 'bg-app-primary-light/30'
             : 'bg-app-primary-light/50'
-        }`}>
+          }`}>
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center flex-1">
               <View className="relative">
-                <Image 
+                <Image
                   source={{ uri: selectedWorker.image }}
                   className="w-14 h-14 rounded-full mr-3"
                   resizeMode="cover"
@@ -651,7 +646,7 @@ export default function PlaceOrderComponent() {
           <Text className="text-app-text-secondary text-center mb-4">
             {t('error')}: {foodError}
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={fetchFoodItems}
             className="bg-app-primary px-6 py-3 rounded-lg"
           >
@@ -665,10 +660,10 @@ export default function PlaceOrderComponent() {
           keyExtractor={(item) => `${item.menuId}-${item.id}`}
           numColumns={2}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ 
+          contentContainerStyle={{
             paddingHorizontal: 16,
             paddingTop: 16,
-            paddingBottom: totalItems > 0 ? 140 : 20 
+            paddingBottom: totalItems > 0 ? 140 : 20
           }}
           columnWrapperStyle={{ justifyContent: 'space-between' }}
           refreshing={loadingFood}
@@ -685,7 +680,7 @@ export default function PlaceOrderComponent() {
 
       {/* Success Animation */}
       {showSuccess && (
-        <Animated.View 
+        <Animated.View
           className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-app-primary px-6 py-3 rounded-full shadow-lg"
           style={{
             opacity: successAnimation,
@@ -717,10 +712,9 @@ export default function PlaceOrderComponent() {
               {totalItems} {t('items')}
             </Text>
           </View>
-          <TouchableOpacity 
-            className={`py-4 rounded-2xl shadow-lg flex-row items-center justify-center ${
-              isSubmitting ? 'bg-app-text-tertiary' : 'bg-app-primary hover:bg-app-primary-dark'
-            }`}
+          <TouchableOpacity
+            className={`py-4 rounded-2xl shadow-lg flex-row items-center justify-center ${isSubmitting ? 'bg-app-text-tertiary' : 'bg-app-primary hover:bg-app-primary-dark'
+              }`}
             onPress={submitOrder}
             disabled={isSubmitting}
           >
