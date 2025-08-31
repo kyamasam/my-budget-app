@@ -329,7 +329,8 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
   };
 
   const toggleUserSelection = (worker: Worker) => {
-    const userId = worker.id;
+    console.log("Toggling user selection for:", worker);
+    const userId = worker?.user?.id;
     const isSelected = selectedUsers.some((user) => user.user_id === userId);
 
     if (isSelected) {
@@ -410,6 +411,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
 
     setIsSubmitting(true);
     try {
+      console.log("submitting users ", selectedUsers);
       const attendanceData = selectedUsers.map((user) => ({
         user_id: user.user_id,
         is_present: user.is_present,
@@ -728,6 +730,7 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
                 </Text>
               </TouchableOpacity>
             </View>
+            <Text></Text>
             <FlatList
               data={selectedUsers}
               scrollEnabled={false}
@@ -990,7 +993,20 @@ export default function BulkAttendance({}: BulkAttendanceProps) {
         title={t("bulkAttendance") || "Bulk Attendance"}
         subText={selectedSite.name}
       />
-
+      {/* Header */}
+      {/* <View className="px-4 pt-12 pb-4 flex-row items-center border-b border-app-border bg-white">
+        <TouchableOpacity onPress={() => router.back()} className="mr-4">
+          <Text className="text-2xl text-app-text-primary">←</Text>
+        </TouchableOpacity>
+        <View className="flex-1">
+          <Text className="text-xl font-semibold text-app-text-primary">
+            {t("bulkAttendance") || "Bulk Attendance"}
+          </Text>
+          <Text className="text-sm text-app-text-secondary">
+            {selectedSite.name}
+          </Text>
+        </View>
+      </View> */}
 
       {/* Success Banner */}
       {successMessage && (
