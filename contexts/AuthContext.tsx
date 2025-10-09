@@ -2,15 +2,15 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define user types
-export type UserType = 'WageWorker' | 'SiteManager' | 'SystemAdmin';
+export type UserType = 'BudgetUser';
 
-// Define user interface
+// Define user interface for budget app
 export interface User {
   id: number;
   name: string;
   email: string;
-  role?: string;
   userType?: UserType;
+  monthlyIncome?: number;
 }
 
 // Define the context interface
@@ -19,15 +19,12 @@ interface AuthContextType {
   user: User | null;
   userType: UserType;
   isLoading: boolean;
-  
+  isAuthenticated: boolean;
+
   // Actions
-  switchUserType: (newUserType: UserType) => Promise<{ success: boolean; error?: string }>;
+  login: (userData: Partial<User>) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<{ success: boolean; error?: string }>;
   updateUser: (updatedUserData: Partial<User>) => Promise<{ success: boolean; error?: string }>;
-  
-  // Helpers
-  isSiteManager: () => boolean;
-  isWageWorker: () => boolean;
-  isSystemAdmin: () => boolean;
 }
 
 // Create the Auth Context with proper typing
@@ -41,8 +38,9 @@ interface AuthProviderProps {
 // Auth Provider Component
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [userType, setUserType] = useState<UserType>('SiteManager'); // Default to SystemManager,WageWorker
+  const [userType, setUserType] = useState<UserType>('BudgetUser');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   // Initialize auth state on app start
   useEffect(() => {
@@ -52,28 +50,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const initializeAuth = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      
+
       // Check if user data exists in AsyncStorage
       const userData = await AsyncStorage.getItem('user');
-      const savedUserType = await AsyncStorage.getItem('userType');
-      
-      if (userData && savedUserType) {
+      const authStatus = await AsyncStorage.getItem('isAuthenticated');
+
+      if (userData && authStatus === 'true') {
         const parsedUser: User = JSON.parse(userData);
         setUser(parsedUser);
-        setUserType(savedUserType as UserType);
-      } else {
-        // Set default user
-        const defaultUser: User = {
-          id: 1,
-          name: 'John Doe',
-          email: 'john@example.com',
-        };
-        setUser(defaultUser);
-        setUserType('WageWorker');
-        
-        // Save to AsyncStorage
-        await AsyncStorage.setItem('user', JSON.stringify(defaultUser));
-        await AsyncStorage.setItem('userType', 'WageWorker');
+        setIsAuthenticated(true);
+        setUserType('BudgetUser');
       }
     } catch (error) {
       console.error('Error initializing auth:', error);
@@ -82,49 +68,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  // Function to get user data based on type
-  const getUserDataByType = (type: UserType): Partial<User> => {
-    const userData: Record<UserType, Partial<User>> = {
-      WageWorker: {
-        name: 'John Worker',
-        email: 'worker@example.com',
-        role: 'Construction Worker'
-      },
-      SiteManager: {
-        name: 'Jane Manager',
-        email: 'manager@example.com',
-        role: 'Site Manager'
-      },
-      SystemAdmin: {
-        name: 'Admin Smith',
-        email: 'admin@example.com',
-        role: 'System Administrator'
-      }
-    };
-    
-    return userData[type] || userData.WageWorker;
-  };
-
-  // Function to switch between user types for testing
-  const switchUserType = async (newUserType: UserType): Promise<{ success: boolean; error?: string }> => {
+  // Login function for dummy authentication
+  const login = async (userData: Partial<User>): Promise<{ success: boolean; error?: string }> => {
     try {
-      setUserType(newUserType);
-      await AsyncStorage.setItem('userType', newUserType);
-      
-      // Update user data based on type
-      const typeUserData = getUserDataByType(newUserType);
-      const updatedUser: User = {
-        ...user!,
-        userType: newUserType,
-        ...typeUserData
+      const newUser: User = {
+        id: 1,
+        name: userData.name || 'Budget User',
+        email: userData.email || 'user@budget.com',
+        userType: 'BudgetUser',
+        monthlyIncome: userData.monthlyIncome || 0,
       };
-      
-      setUser(updatedUser);
-      await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
-      
+
+      setUser(newUser);
+      setIsAuthenticated(true);
+      setUserType('BudgetUser');
+
+      // Save to AsyncStorage
+      await AsyncStorage.setItem('user', JSON.stringify(newUser));
+      await AsyncStorage.setItem('isAuthenticated', 'true');
+
       return { success: true };
     } catch (error) {
-      console.error('Error switching user type:', error);
+      console.error('Error logging in:', error);
+      return { success: false, error: (error as Error).message };
+    }
+  };
+
+  // Logout function
+  const logout = async (): Promise<{ success: boolean; error?: string }> => {
+    try {
+      setUser(null);
+      setIsAuthenticated(false);
+
+      // Clear AsyncStorage
+      await AsyncStorage.removeItem('user');
+      await AsyncStorage.removeItem('isAuthenticated');
+
+      return { success: true };
+    } catch (error) {
+      console.error('Error logging out:', error);
       return { success: false, error: (error as Error).message };
     }
   };
@@ -145,25 +127,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  // Helper functions
-  const isSiteManager = (): boolean => userType === 'SiteManager';
-  const isWageWorker = (): boolean => userType === 'WageWorker';
-  const isSystemAdmin = (): boolean => userType === 'SystemAdmin';
-
   const contextValue: AuthContextType = {
     // State
     user,
     userType,
     isLoading,
-    
+    isAuthenticated,
+
     // Actions
-    switchUserType,
+    login,
+    logout,
     updateUser,
-    
-    // Helpers
-    isSiteManager,
-    isWageWorker,
-    isSystemAdmin,
   };
 
   return (

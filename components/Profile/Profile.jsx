@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { useTranslation } from '../../hooks/useTranslation';
 import { useUserStore } from '../../store/userStore';
-import AppleStyleHeader from "../common/AppleStyleHeader";
 import translations from './translations.json';
 
 export default function ProfileComponent() {
@@ -109,12 +108,10 @@ export default function ProfileComponent() {
       <StatusBar barStyle="dark-content" backgroundColor="white" />
 
       {/* Header */}
-
-      <AppleStyleHeader
-        title={t('title')}
-        subText={t('viewAndEditProfile')}
-        onMoreActionsPress={() => console.log('More actions')}
-      />
+      <View className="bg-white px-6 py-4 shadow-sm border-b border-gray-200">
+        <Text className="text-xl font-bold text-gray-800">{t('title')}</Text>
+        <Text className="text-sm text-gray-600">{t('viewAndEditProfile')}</Text>
+      </View>
 
       <ScrollView
         className="flex-1"

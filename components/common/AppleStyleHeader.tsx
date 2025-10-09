@@ -1,4 +1,4 @@
-// components/UI/AppleStyleHeader.jsx
+// components/common/AppleStyleHeader.tsx
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,8 @@ interface AppleStyleHeaderProps {
   titleColor?: string;
   subtitleColor?: string;
   showBorder?: boolean;
+  showBackButton?: boolean;
+  onBackPress?: () => void;
 }
 
 export default function AppleStyleHeader({
@@ -23,6 +25,8 @@ export default function AppleStyleHeader({
   titleColor = "text-black",
   subtitleColor = "text-gray-500",
   showBorder = true,
+  showBackButton = false,
+  onBackPress,
 }: AppleStyleHeaderProps) {
   const insets = useSafeAreaInsets();
 
@@ -36,11 +40,21 @@ export default function AppleStyleHeader({
         showBorder ? "border-b border-gray-200" : ""
       }`}
       style={{
-        paddingTop: insets.top + 12,
+        // paddingTop: insets.top + 12,
         paddingBottom: 12,
       }}
     >
       <View className="flex-row items-center justify-between">
+        {/* Back button (conditional) */}
+        {showBackButton && (
+          <TouchableOpacity
+            className="w-9 h-9 bg-gray-100 rounded-full items-center justify-center active:scale-95 mr-3"
+            onPress={onBackPress}
+          >
+            <Text className="text-gray-600 text-lg">←</Text>
+          </TouchableOpacity>
+        )}
+
         {/* Title and count */}
         <View className="flex-1">
           <Text className={`text-2xl font-bold ${titleColor}`}>{title}</Text>

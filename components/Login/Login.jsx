@@ -2,9 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
-  FlatList,
   Image,
-  Modal,
   ScrollView,
   StatusBar,
   Text,
@@ -12,302 +10,163 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-import { useTranslation } from '../../hooks/useTranslation';
-import { useUserStore } from '../../store/userStore';
-import translations from './translations.json';
-
-// Country codes data
-const countryCodes = [
-  { code: '+1', country: 'US', flag: '🇺🇸', name: 'United States' },
-  { code: '+1', country: 'CA', flag: '🇨🇦', name: 'Canada' },
-  { code: '+44', country: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
-  { code: '+254', country: 'KE', flag: '🇰🇪', name: 'Kenya' },
-  { code: '+255', country: 'TZ', flag: '🇹🇿', name: 'Tanzania' },
-  { code: '+256', country: 'UG', flag: '🇺🇬', name: 'Uganda' },
-  { code: '+250', country: 'RW', flag: '🇷🇼', name: 'Rwanda' },
-  { code: '+91', country: 'IN', flag: '🇮🇳', name: 'India' },
-  { code: '+86', country: 'CN', flag: '🇨🇳', name: 'China' },
-  { code: '+49', country: 'DE', flag: '🇩🇪', name: 'Germany' },
-  { code: '+33', country: 'FR', flag: '🇫🇷', name: 'France' },
-  { code: '+39', country: 'IT', flag: '🇮🇹', name: 'Italy' },
-  { code: '+34', country: 'ES', flag: '🇪🇸', name: 'Spain' },
-  { code: '+81', country: 'JP', flag: '🇯🇵', name: 'Japan' },
-  { code: '+82', country: 'KR', flag: '🇰🇷', name: 'South Korea' },
-  { code: '+55', country: 'BR', flag: '🇧🇷', name: 'Brazil' },
-  { code: '+52', country: 'MX', flag: '🇲🇽', name: 'Mexico' },
-  { code: '+27', country: 'ZA', flag: '🇿🇦', name: 'South Africa' },
-  { code: '+234', country: 'NG', flag: '🇳🇬', name: 'Nigeria' },
-  { code: '+20', country: 'EG', flag: '🇪🇬', name: 'Egypt' },
-];
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function LoginComponent() {
   const router = useRouter();
-  const { t, currentLanguage, changeLanguage } = useTranslation(translations);
+  const { login } = useAuth();
 
-  // Zustand store
-  const {
-    phoneNumber,
-    setPhoneNumber,
-    isValidPhoneNumber,
-    clearError,
-    error
-  } = useUserStore();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Local state for input focus and validation
-  const [isPhoneFocused, setIsPhoneFocused] = useState(false);
-  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-
-  // Country code selector state
-  const [selectedCountryCode, setSelectedCountryCode] = useState(countryCodes[3]); // Default to Kenya (+254)
-  const [showCountryPicker, setShowCountryPicker] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const handlePhoneNumberChange = (value) => {
-    // Clear any previous errors when user starts typing
-    clearError();
-    // Remove any non-numeric characters except spaces and dashes for display
-    const cleanedValue = value.replace(/[^\d\s\-]/g, '');
-    setPhoneNumber(cleanedValue);
-  };
-
-  const validateAndProceed = () => {
-    setHasAttemptedSubmit(true);
-
-    if (!phoneNumber.trim()) {
-      Alert.alert(
-        t('validationError'),
-        t('phoneNumberRequired'),
-        [{ text: t('ok'), style: 'default' }]
-      );
+  const handleLogin = async () => {
+    if (!username.trim() || !password.trim()) {
+      Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
 
-    if (!isValidPhoneNumber()) {
-      Alert.alert(
-        t('validationError'),
-        t('phoneNumberInvalid'),
-        [{ text: t('ok'), style: 'default' }]
-      );
-      return;
+    setIsLoading(true);
+
+    // For demo purposes, we'll create user data from username
+    const userData = {
+      name: username.trim(),
+      email: `${username.trim().toLowerCase()}@example.com`,
+      monthlyIncome: 0,
+    };
+
+    const result = await login(userData);
+
+    if (result.success) {
+      router.replace('/(tabs)');
+    } else {
+      Alert.alert('Error', result.error || 'Login failed');
     }
 
-    // When sending to backend, send only the phone number without country code
-    const phoneNumberOnly = phoneNumber.replace(/[\s\-]/g, ''); // Remove spaces and dashes
-    console.log('Sending to backend:', {
-      phoneNumber: phoneNumberOnly, // Only the phone number
-      countryCode: selectedCountryCode.code, // Separate field if needed for reference
-      fullNumber: selectedCountryCode.code + phoneNumberOnly // Full number for display
-    });
-
-    // Phone number is valid, proceed to OTP screen
-    router.push("/otp");
+    setIsLoading(false);
   };
 
-  const handleLanguageToggle = async () => {
-    const newLanguage = currentLanguage === 'en' ? 'sw' : 'en';
-    await changeLanguage(newLanguage);
+  const handleSocialLogin = (provider) => {
+    Alert.alert('Social Login', `${provider} login coming soon!`);
   };
-
-  const handleCountrySelect = (country) => {
-    setSelectedCountryCode(country);
-    setShowCountryPicker(false);
-    setSearchQuery('');
-  };
-
-  // Filter countries based on search query
-  const filteredCountries = countryCodes.filter(country =>
-    country.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    country.code.includes(searchQuery)
-  );
-
-  // Check if phone number is invalid and user has attempted submit
-  const showPhoneError = hasAttemptedSubmit && (!phoneNumber.trim() || !isValidPhoneNumber());
-
-  const renderCountryItem = ({ item }) => (
-    <TouchableOpacity
-      className="flex-row items-center py-4 px-4 border-b border-app-border"
-      onPress={() => handleCountrySelect(item)}
-    >
-      <Text className="text-xl mr-3">{item.flag}</Text>
-      <View className="flex-1">
-        <Text className="text-app-text-primary font-medium">{item.name}</Text>
-        <Text className="text-app-text-secondary text-sm">{item.code}</Text>
-      </View>
-      {selectedCountryCode.country === item.country && (
-        <View className="w-6 h-6 rounded-full bg-app-primary items-center justify-center">
-          <Text className="text-white text-xs">✓</Text>
-        </View>
-      )}
-    </TouchableOpacity>
-  );
 
   return (
-    <View className="flex-1 bg-app-background pb-6">
-      <StatusBar barStyle="dark-content" backgroundColor="white" />
-
-      {/* Header with app title */}
-      <View className="px-4 pt-12 pb-6">
-        <Text className="text-xl font-semibold text-center text-app-text-primary">
-          {t('appTitle')}
-        </Text>
-      </View>
-
-      {/* Language Switcher - Absolutely positioned */}
-      <TouchableOpacity
-        onPress={handleLanguageToggle}
-        className="absolute top-12 right-4 bg-app-surface rounded-full px-3 py-2 flex-row items-center min-w-[60px] justify-center z-10"
-        style={{ zIndex: 10 }}
-      >
-        <View className={`w-2 h-2 rounded-full mr-2 ${currentLanguage === 'en' ? 'bg-app-primary' : 'bg-app-accent'
-          }`} />
-        <Text className="text-sm font-bold text-app-text-secondary">
-          {currentLanguage.toUpperCase()}
-        </Text>
-      </TouchableOpacity>
+    <View className="flex-1 bg-gray-100">
+      <StatusBar barStyle="dark-content" backgroundColor="#f3f4f6" />
 
       <ScrollView
-        className="flex-1 px-6"
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: "space-between",
-        }}
-        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+        keyboardShouldPersistTaps="handled"
       >
-        <View>
-          {/* Hero Image */}
-          <View className="items-center mb-8">
-            <Image
-              source={require('../../assets/images/login.jpg')}
-              className="w-full h-80 object-cover rounded-2xl"
-              resizeMode="cover"
-            />
-          </View>
+        <View className="mx-6">
+          {/* Login Card */}
+          <View className="bg-white rounded-3xl p-8 shadow-lg">
+            {/* Illustration Placeholder */}
+            <View className="items-center mb-8">
+              <View className="w-48 h-32 bg-blue-100 rounded-2xl items-center justify-center mb-6">
+                <View className="w-20 h-20 bg-blue-500 rounded-full items-center justify-center">
+                  <Text className="text-white text-2xl font-bold">💰</Text>
+                </View>
+              </View>
+            </View>
 
-          {/* Title */}
-          <Text className="text-lg font-semibold text-app-text-primary mb-4 text-center">
-            {t('enterPhoneNumber')}
-          </Text>
+            {/* Sign In Title */}
+            <View className="items-center mb-6">
+              <Text className="text-2xl font-bold text-gray-800 mb-2">Sign In</Text>
+              <Text className="text-gray-500 text-center">Enter valid user name & password to continue</Text>
+            </View>
 
-          {/* Phone number input with country code */}
-          <View className="mb-2">
-            <View className="flex-row">
-              {/* Country Code Selector */}
+            {/* Login Form */}
+            <View className="space-y-4">
+              {/* Username Input */}
+              <View className="relative">
+                <View className="absolute left-4 top-4 z-10">
+                  <Text className="text-gray-400 text-lg">👤</Text>
+                </View>
+                <TextInput
+                  className="border border-gray-200 rounded-xl pl-12 pr-4 py-4 text-gray-800 bg-gray-50"
+                  placeholder="User name"
+                  placeholderTextColor="#9CA3AF"
+                  value={username}
+                  onChangeText={setUsername}
+                  autoCapitalize="none"
+                />
+              </View>
+
+              {/* Password Input */}
+              <View className="relative">
+                <View className="absolute left-4 top-4 z-10">
+                  <Text className="text-gray-400 text-lg">🔒</Text>
+                </View>
+                <TextInput
+                  className="border border-gray-200 rounded-xl pl-12 pr-12 py-4 text-gray-800 bg-gray-50"
+                  placeholder="Password"
+                  placeholderTextColor="#9CA3AF"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                />
+                <TouchableOpacity className="absolute right-4 top-4">
+                  <Text className="text-gray-400 text-lg">👁</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Forgot Password */}
               <TouchableOpacity
-                onPress={() => setShowCountryPicker(true)}
-                className={`border rounded-l-full px-3 py-4 flex-row items-center justify-center min-w-[80px] ${showPhoneError
-                  ? 'bg-app-danger-light border-app-danger'
-                  : isPhoneFocused
-                    ? 'bg-app-primary-light border-app-primary'
-                    : 'bg-app-primary-light border-app-border'
-                  }`}
+                className="self-end mt-2"
+                onPress={() => router.push('/forget-password')}
               >
-                <Text className="text-lg mr-1">{selectedCountryCode.flag}</Text>
-                <Text className="text-app-text-primary text-sm font-medium">
-                  {selectedCountryCode.code}
-                </Text>
-                <Text className="text-app-text-secondary ml-1">▼</Text>
+                <Text className="text-blue-500 text-sm">Forget password</Text>
               </TouchableOpacity>
 
-              {/* Phone Number Input */}
-              <TextInput
-                className={`border-l-0 border rounded-r-full px-4 py-4 text-base flex-1 ${showPhoneError
-                  ? 'bg-app-danger-light border-app-danger text-app-text-primary'
-                  : isPhoneFocused
-                    ? 'bg-app-primary-light border-app-primary text-app-text-primary'
-                    : 'bg-app-primary-light border-app-border text-app-text-secondary'
-                  }`}
-                placeholder={t('phoneNumberPlaceholder')}
-                placeholderTextColor="#9CA3AF"
-                value={phoneNumber}
-                onChangeText={handlePhoneNumberChange}
-                onFocus={() => setIsPhoneFocused(true)}
-                onBlur={() => setIsPhoneFocused(false)}
-                keyboardType="phone-pad"
-                autoComplete="tel"
-                maxLength={15}
-              />
+              {/* Login Button */}
+              <TouchableOpacity
+                className={`rounded-xl py-4 mt-6 ${
+                  isLoading ? 'bg-gray-400' : 'bg-blue-500'
+                }`}
+                onPress={handleLogin}
+                disabled={isLoading}
+              >
+                <Text className="text-white text-center text-lg font-semibold">
+                  {isLoading ? 'Signing in...' : 'Login'}
+                </Text>
+              </TouchableOpacity>
+
+              {/* Or Continue With */}
+              <View className="items-center my-6">
+                <Text className="text-gray-400 text-sm">Or Continue with</Text>
+              </View>
+
+              {/* Social Login Buttons */}
+              <View className="flex-row space-x-4">
+                <TouchableOpacity
+                  className="flex-1 bg-gray-50 border border-gray-200 rounded-xl py-3 items-center"
+                  onPress={() => handleSocialLogin('Google')}
+                >
+                  <Text className="text-gray-600 font-medium">G Google</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className="flex-1 bg-gray-50 border border-gray-200 rounded-xl py-3 items-center"
+                  onPress={() => handleSocialLogin('Facebook')}
+                >
+                  <Text className="text-gray-600 font-medium">f Facebook</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Sign Up Link */}
+              <View className="items-center mt-6">
+                <Text className="text-gray-500 text-sm">
+                  Haven&apos;t any account?
+                  <TouchableOpacity onPress={() => router.push('/sign-up')}>
+                    <Text className="text-blue-500 font-medium"> Sign up</Text>
+                  </TouchableOpacity>
+                </Text>
+              </View>
             </View>
           </View>
-
-          {/* Error message */}
-          {showPhoneError && (
-            <View className="mb-4">
-              <Text className="text-app-danger text-sm text-center">
-                {!phoneNumber.trim() ? t('phoneNumberRequired') : t('phoneNumberInvalid')}
-              </Text>
-            </View>
-          )}
-
-          {/* Continue button */}
-          <TouchableOpacity
-            className={`rounded-full py-4 mb-6 ${phoneNumber.trim() && isValidPhoneNumber()
-              ? 'bg-app-primary'
-              : 'bg-app-text-tertiary'
-              }`}
-            onPress={validateAndProceed}
-            disabled={!phoneNumber.trim()}
-          >
-            <Text className="text-white text-center text-lg font-semibold">
-              {t('continue')}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Helper text */}
-          <Text className="text-center text-app-text-secondary text-sm mb-6">
-            {t('phoneNumberHint')}
-          </Text>
-        </View>
-
-        {/* Terms and Privacy */}
-        <View className="pb-8">
-          <Text className="text-center text-app-text-secondary text-sm leading-5">
-            {t('termsText')}{" "}
-            <Text className="text-app-primary">{t('termsOfService')}</Text> {t('and')}{" "}
-            <Text className="text-app-primary">{t('privacyPolicy')}</Text>
-          </Text>
         </View>
       </ScrollView>
-
-      {/* Country Code Picker Modal */}
-      <Modal
-        visible={showCountryPicker}
-        animationType="slide"
-        presentationStyle="pageSheet"
-      >
-        <View className="flex-1 bg-app-background">
-          {/* Modal Header */}
-          <View className="flex-row items-center justify-between px-4 py-4 border-b border-app-border bg-app-surface">
-            <TouchableOpacity onPress={() => setShowCountryPicker(false)}>
-              <Text className="text-app-primary text-lg">Cancel</Text>
-            </TouchableOpacity>
-            <Text className="text-lg font-semibold text-app-text-primary">
-              Select Country
-            </Text>
-            <View className="w-16" />
-          </View>
-
-          {/* Search Input */}
-          <View className="px-4 py-3 bg-app-surface">
-            <TextInput
-              className="bg-app-background border border-app-border rounded-full px-4 py-3 text-app-text-primary"
-              placeholder="Search countries..."
-              placeholderTextColor="#9CA3AF"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoCapitalize="none"
-            />
-          </View>
-
-          {/* Countries List */}
-          <FlatList
-            data={filteredCountries}
-            renderItem={renderCountryItem}
-            keyExtractor={(item) => `${item.country}-${item.code}`}
-            className="flex-1"
-            showsVerticalScrollIndicator={false}
-          />
-        </View>
-      </Modal>
     </View>
   );
 }
