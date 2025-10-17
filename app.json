@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "mypay",
-    "slug": "mypay",
+    "name": "akiba",
+    "slug": "akiba",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
-    "scheme": "mypay",
+    "icon": "./assets/images/icons/ios-light.png",
+    "scheme": "akiba",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -15,40 +15,36 @@
           "NSAllowsArbitraryLoads": true
         }
       },
-      "bundleIdentifier": "com.kyamasam.mypay"
+      "icon": {
+        "dark": "./assets/images/icons/ios-dark.png",
+        "light": "./assets/images/icons/ios-light.png",
+        "tinted": "./assets/imagexxxs/icons/ios-tinted.png"
+      },
+      "bundleIdentifier": "com.kyamasam.akiba"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/logo.png",
+        "foregroundImage": "./assets/images/icons/akiba-logo-dark.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
+      "permissions": [],
       "package": "com.kyamasam.mypay"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/logo.png"
+      "favicon": "./assets/images/icons/akiba-logo-dark.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/icons/akiba-logo-dark.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "The app accesses your photos to let you select site images.",
-          "cameraPermission": "The app accesses your camera to let you take photos for sites."
         }
       ],
       [
@@ -58,7 +54,8 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
@@ -66,7 +63,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "7c1e6e9a-2e21-490c-b0af-dae6ddec9345"
+        "projectId": "ddbcc2d4-05aa-4ba1-a564-18a30ce2bc67"
       }
     }
   }

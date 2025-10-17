@@ -1,10 +1,8 @@
-import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "expo-router";
 import { PieChart, Plus, TrendingUp, Wallet } from "lucide-react-native";
 import React from "react";
 import {
   Alert,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
@@ -49,7 +47,7 @@ export default function BudgetHomeComponent() {
         text: "Logout",
         onPress: async () => {
           await logout();
-          router.replace("/login");
+          // router.replace("/login");
         },
       },
     ]);
@@ -80,11 +78,11 @@ export default function BudgetHomeComponent() {
   ];
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-gray-50">
       <StatusBar barStyle="dark-content" backgroundColor="white" />
 
       {/* Header */}
-      <View className="bg-white px-4 pt-4 pb-4 shadow-sm">
+      <View className="bg-white px-4 pt-4 pb-4 ">
         <View className="flex-row justify-between items-center">
           <View>
             <Text className="text-2xl font-bold text-gray-800">
@@ -134,10 +132,7 @@ export default function BudgetHomeComponent() {
         {/* Quick Stats */}
         <View className="flex-row gap-3 mb-6">
           {quickStats.map((stat, index) => (
-            <View
-              key={index}
-              className="flex-1 bg-white rounded-2xl p-4 shadow-sm"
-            >
+            <View key={index} className="flex-1 bg-white rounded-2xl p-4 ">
               <View
                 className={`w-10 h-10 ${stat.color} rounded-xl flex items-center justify-center mb-3`}
               >
@@ -155,7 +150,7 @@ export default function BudgetHomeComponent() {
         <View className="flex-row gap-3 mb-6">
           <TouchableOpacity
             className="flex-1 bg-blue-600 rounded-2xl p-4 shadow-lg"
-            onPress={() => router.push("/(tabs)/budgets")}
+            // onPress={() => router.push("/(tabs)/budgets")}
             activeOpacity={0.8}
           >
             <View className="flex-row items-center justify-center gap-2">
@@ -166,7 +161,7 @@ export default function BudgetHomeComponent() {
 
           <TouchableOpacity
             className="flex-1 bg-green-600 rounded-2xl p-4 shadow-lg"
-            onPress={() => router.push("/(tabs)/spend")}
+            // onPress={() => router.push("/(tabs)/spend")}
             activeOpacity={0.8}
           >
             <View className="flex-row items-center justify-center gap-2">
@@ -177,7 +172,7 @@ export default function BudgetHomeComponent() {
         </View>
 
         {/* Top Categories This Month */}
-        <View className="bg-white rounded-2xl p-6 shadow-sm mb-6">
+        <View className="bg-white rounded-2xl p-6  mb-6">
           <Text className="text-lg font-semibold text-gray-800 mb-4">
             Top Categories This Month
           </Text>
@@ -216,8 +211,8 @@ export default function BudgetHomeComponent() {
                           percentage > 100
                             ? "bg-red-500"
                             : percentage > 80
-                            ? "bg-orange-500"
-                            : "bg-green-500"
+                              ? "bg-orange-500"
+                              : "bg-green-500"
                         }`}
                         style={{ width: `${Math.min(percentage, 100)}%` }}
                       />
@@ -238,7 +233,7 @@ export default function BudgetHomeComponent() {
         </View>
 
         {/* Monthly Summary */}
-        <View className="bg-white rounded-2xl p-6 shadow-sm">
+        <View className="bg-white rounded-2xl p-6 ">
           <Text className="text-lg font-semibold text-gray-800 mb-4">
             Monthly Summary
           </Text>
@@ -271,6 +266,6 @@ export default function BudgetHomeComponent() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

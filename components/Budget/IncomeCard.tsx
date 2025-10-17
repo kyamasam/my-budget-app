@@ -1,7 +1,7 @@
+import { useBudgetStore } from "@/store/budgetStore";
 import { Edit2, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { useBudgetStore } from "@/store/budgetStore";
 
 interface Income {
   name: string;
@@ -41,7 +41,7 @@ function IncomeCard({ item, editingItems, toggleEdit }: IncomeCardProps) {
       amount: amount,
     };
 
-    updateIncome(item.name, newItem);
+    updateIncome(item.id, newItem);
     toggleEdit(item.name);
   };
 
@@ -54,7 +54,7 @@ function IncomeCard({ item, editingItems, toggleEdit }: IncomeCardProps) {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => deleteIncome(item.name),
+          onPress: () => deleteIncome(item.id),
         },
       ]
     );
@@ -107,7 +107,8 @@ function IncomeCard({ item, editingItems, toggleEdit }: IncomeCardProps) {
   }
 
   return (
-    <View className="bg-white rounded-xl px-4 py-3 mb-2 shadow-sm">
+    // <View className="bg-white rounded-xl px-4 py-3 mb-2 ">
+    <View className=" rounded-xl px-4 py-3 mb-2 ">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-3 flex-1">
           <Text className="text-xl">{item.icon}</Text>
@@ -126,7 +127,7 @@ function IncomeCard({ item, editingItems, toggleEdit }: IncomeCardProps) {
               <Edit2 size={12} color="#6b7280" />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => handleDelete(item, "income")}
+              onPress={handleDelete}
               className="w-7 h-7 bg-red-100 rounded-full flex items-center justify-center"
               activeOpacity={0.7}
             >

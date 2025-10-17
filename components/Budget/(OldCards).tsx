@@ -18,7 +18,6 @@ import {
 import React, { useState } from "react";
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
@@ -260,7 +259,7 @@ const BudgetApp = () => {
     const isEditing = editingExpense === expense.name;
 
     return (
-      <View className="bg-white rounded-2xl p-4 mb-3 shadow-sm">
+      <View className="bg-white rounded-2xl p-4 mb-3 ">
         <View className="flex-row justify-between items-start mb-3">
           <TouchableOpacity
             onPress={() => !isEditing && setSelectedCategory(expense)}
@@ -282,7 +281,7 @@ const BudgetApp = () => {
                       handleEditExpense(expense);
                     }
                   }}
-                  className={`p-2 rounded-full shadow-sm ${
+                  className={`p-2 rounded-full  ${
                     isEditing ? "bg-green-500" : "bg-gray-400"
                   }`}
                   activeOpacity={0.8}
@@ -431,7 +430,7 @@ const BudgetApp = () => {
         {!collapsedSections.savingsDebts && (
           <>
             {/* Savings */}
-            <View className="bg-white rounded-2xl p-4 mb-3 shadow-sm">
+            <View className="bg-white rounded-2xl p-4 mb-3 ">
               <View className="flex-row justify-between items-center mb-3">
                 <Text className="font-semibold text-green-600 text-sm">
                   SAVINGS
@@ -453,7 +452,7 @@ const BudgetApp = () => {
                         // Handle edit saving
                         console.log("Edit saving:", saving.name);
                       }}
-                      className="p-1.5 rounded-full shadow-sm bg-gray-400 mr-2"
+                      className="p-1.5 rounded-full  bg-gray-400 mr-2"
                       activeOpacity={0.8}
                     >
                       <Edit3 size={12} color="white" />
@@ -467,7 +466,7 @@ const BudgetApp = () => {
             </View>
 
             {/* Debts */}
-            <View className="bg-white rounded-2xl p-4 shadow-sm">
+            <View className="bg-white rounded-2xl p-4 ">
               <View className="flex-row justify-between items-center mb-3">
                 <Text className="font-semibold text-red-600 text-sm">
                   DEBTS
@@ -489,7 +488,7 @@ const BudgetApp = () => {
                         // Handle edit debt
                         console.log("Edit debt:", debt.name);
                       }}
-                      className="p-1.5 rounded-full shadow-sm bg-gray-400 mr-2"
+                      className="p-1.5 rounded-full  bg-gray-400 mr-2"
                       activeOpacity={0.8}
                     >
                       <Edit3 size={12} color="white" />
@@ -574,7 +573,7 @@ const BudgetApp = () => {
       </Text>
 
       <View className="space-y-3 mb-6">
-        <TouchableOpacity className="bg-white rounded-2xl p-4 shadow-sm flex-row justify-between items-center">
+        <TouchableOpacity className="bg-white rounded-2xl p-4  flex-row justify-between items-center">
           <View className="flex-row items-center gap-3">
             <View className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
               <Wallet color="#2563eb" size={24} />
@@ -589,7 +588,7 @@ const BudgetApp = () => {
           <ChevronRight color="#9ca3af" size={20} />
         </TouchableOpacity>
 
-        <TouchableOpacity className="bg-white rounded-2xl p-4 shadow-sm flex-row justify-between items-center">
+        <TouchableOpacity className="bg-white rounded-2xl p-4  flex-row justify-between items-center">
           <View className="flex-row items-center gap-3">
             <View className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
               <CreditCard color="#16a34a" size={24} />
@@ -604,7 +603,7 @@ const BudgetApp = () => {
           <ChevronRight color="#9ca3af" size={20} />
         </TouchableOpacity>
 
-        <TouchableOpacity className="bg-white rounded-2xl p-4 shadow-sm flex-row justify-between items-center">
+        <TouchableOpacity className="bg-white rounded-2xl p-4  flex-row justify-between items-center">
           <View className="flex-row items-center gap-3">
             <View className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
               <CreditCard color="#ea580c" size={24} />
@@ -621,7 +620,7 @@ const BudgetApp = () => {
       <Text className="text-lg font-bold text-gray-800 mb-3 px-1">Debts</Text>
       <View className="space-y-3">
         {debts.map((debt, idx) => (
-          <View key={idx} className="bg-white rounded-2xl p-4 shadow-sm">
+          <View key={idx} className="bg-white rounded-2xl p-4 ">
             <View className="flex-row justify-between items-center">
               <View>
                 <Text className="font-semibold text-gray-800">{debt.name}</Text>
@@ -642,11 +641,11 @@ const BudgetApp = () => {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-gray-50">
       <StatusBar barStyle="dark-content" backgroundColor="white" />
 
       {/* Header */}
-      <View className="bg-white px-6 py-4 shadow-sm">
+      <View className="bg-white px-6 py-4 ">
         <View className="flex-row justify-between items-center mb-4">
           <View>
             <Text className="text-2xl font-bold text-gray-800">Budget</Text>
@@ -675,7 +674,7 @@ const BudgetApp = () => {
           <View className="flex-row gap-2">
             <TouchableOpacity
               onPress={() => setShowInviteModal(true)}
-              className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center shadow-sm"
+              className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center "
               activeOpacity={0.8}
             >
               <Users size={20} color="#7c3aed" />
@@ -836,11 +835,11 @@ const BudgetApp = () => {
         visible={showPaymentScreen && !!selectedCategory}
         onRequestClose={() => setShowPaymentScreen(false)}
       >
-        <SafeAreaView className="flex-1 bg-white">
+        <View className="flex-1 bg-white">
           <StatusBar barStyle="dark-content" backgroundColor="white" />
 
           {/* Header */}
-          <View className="bg-white px-6 py-4 shadow-sm flex-row justify-between items-center">
+          <View className="bg-white px-6 py-4  flex-row justify-between items-center">
             <TouchableOpacity
               onPress={() => {
                 setShowPaymentScreen(false);
@@ -1159,7 +1158,7 @@ const BudgetApp = () => {
               </Text>
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
+        </View>
       </Modal>
 
       {/* General Payment Modal */}
@@ -1169,11 +1168,11 @@ const BudgetApp = () => {
         visible={showGeneralPayment}
         onRequestClose={() => setShowGeneralPayment(false)}
       >
-        <SafeAreaView className="flex-1 bg-white">
+        <View className="flex-1 bg-white">
           <StatusBar barStyle="dark-content" backgroundColor="white" />
 
           {/* Header */}
-          <View className="bg-white px-6 py-4 shadow-sm flex-row justify-between items-center">
+          <View className="bg-white px-6 py-4  flex-row justify-between items-center">
             <TouchableOpacity
               onPress={() => {
                 setShowGeneralPayment(false);
@@ -1295,7 +1294,7 @@ const BudgetApp = () => {
               })}
             </View>
           </ScrollView>
-        </SafeAreaView>
+        </View>
       </Modal>
 
       {/* Invite Partner Modal */}
@@ -1497,7 +1496,7 @@ const BudgetApp = () => {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -109,8 +109,8 @@ export default function AddEditModal({
                   {modalType === "income"
                     ? "Amount Earned"
                     : modalType === "savings" || modalType === "debts"
-                    ? "Amount"
-                    : "Spent Amount"}
+                      ? "Amount"
+                      : "Spent Amount"}
                 </Text>
                 <TextInput
                   className="border border-gray-300 rounded-lg px-4 py-3"
@@ -154,7 +154,7 @@ export default function AddEditModal({
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  className="flex-1 bg-blue-500 rounded-full py-3.5 shadow-sm"
+                  className="flex-1 bg-blue-500 rounded-full py-3.5 "
                   onPress={handleSave}
                   activeOpacity={0.8}
                 >

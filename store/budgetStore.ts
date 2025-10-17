@@ -9,536 +9,685 @@ import type {
   Income,
   PaymentRecord,
   PaymentResult,
-  SavingsDebt
+  SavingsDebt,
 } from "../interfaces/interfaces";
+
+// Import services
+import { budgetService } from "@/services/budgetService";
+import { debtsService } from "@/services/debtsService";
+import { expenseService } from "@/services/expenseService";
+import { incomeService } from "@/services/incomeService";
+import { paymentService } from "@/services/paymentService";
+import { savingsService } from "@/services/savingsService";
+
+// Month constants
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 export const useBudgetStore = create<BudgetStore>()(
   persist(
     (set, get) => ({
+      // Current selected month (0-11)
+      currentMonth: new Date().getMonth(),
+      currentYear: new Date().getFullYear(),
 
-      incomeData: [
-        { name: "Primary Income", amount: 199000, icon: "💼" },
-        { name: "Secondary Income", amount: 19600, icon: "💰" },
-        { name: "Other Income", amount: 0, icon: "💸" },
-      ],
+      // Budget ID for the current month/year
+      currentBudgetId: null,
 
-      savings: [
-        {
-          name: "Primary",
-          amount: 10000,
-          spent: 0,
-          icon: "🏦",
-          payments: [],
-        },
-        {
-          name: "Savings Sacco",
-          amount: 0,
-          spent: 0,
-          icon: "🏦",
-          payments: [],
-        },
-        { name: "Savings MMF", amount: 0, spent: 0, icon: "💰", payments: [] },
-      ],
+      // Data arrays
+      incomeData: [],
+      savings: [],
+      debts: [],
+      fixedExpenses: [],
+      variableExpenses: [],
 
-      debts: [
-        {
-          name: "Debt 1 - Sacco",
-          amount: 42000,
-          spent: 0,
-          icon: "💳",
-          payments: [],
-        },
-        {
-          name: "Debt 2 - KCB",
-          amount: 18725,
-          spent: 0,
-          icon: "💳",
-          payments: [],
-        },
-        {
-          name: "Debt 3 - Dad",
-          amount: 33000,
-          spent: 0,
-          icon: "👨",
-          payments: [],
-        },
-        {
-          name: "Debt 4 - Dad",
-          amount: 30000,
-          spent: 0,
-          icon: "💳",
-          payments: [],
-        },
-      ],
+      // Loading state
+      isLoading: false,
 
-      fixedExpenses: [
-        {
-          name: "Tithe",
-          budgeted: 21860,
-          spent: 19000,
-          icon: "🙏",
-          payments: [
-            {
-              id: "1",
-              amount: 19000,
-              note: "Monthly tithe",
-              timestamp: "2025-10-01T10:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Rent",
-          budgeted: 24000,
-          spent: 30000,
-          icon: "🏠",
-          payments: [
-            {
-              id: "2",
-              amount: 30000,
-              note: "October rent",
-              timestamp: "2025-10-01T09:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Internet",
-          budgeted: 3000,
-          spent: 0,
-          icon: "📡",
-          payments: [],
-        },
-        {
-          name: "Total Transport",
-          budgeted: 17000,
-          spent: 3000,
-          icon: "🚗",
-          payments: [
-            {
-              id: "3",
-              amount: 3000,
-              note: "Weekly transport",
-              timestamp: "2025-10-05T08:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Offering",
-          budgeted: 1000,
-          spent: 0,
-          icon: "💝",
-          payments: [],
-        },
-      ],
+      /**
+       * Initialize budget for current month/year
+       * Fetches or creates budget and loads all data
+       */
+      initializeBudget: async () => {
+        const { currentMonth, currentYear } = get();
+        set({ isLoading: true });
 
-      variableExpenses: [
-        {
-          name: "Household expenses",
-          budgeted: 0,
-          spent: 0,
-          icon: "🏡",
-          payments: [],
-        },
-        {
-          name: "House Deposit",
-          budgeted: 0,
-          spent: 10000,
-          icon: "🏦",
-          payments: [
-            {
-              id: "4",
-              amount: 10000,
-              note: "House deposit payment",
-              timestamp: "2025-10-02T14:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Water",
-          budgeted: 900,
-          spent: 1600,
-          icon: "💧",
-          payments: [
-            {
-              id: "5",
-              amount: 1600,
-              note: "Water bill",
-              timestamp: "2025-10-03T11:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Electricity",
-          budgeted: 1000,
-          spent: 1000,
-          icon: "⚡",
-          payments: [
-            {
-              id: "6",
-              amount: 1000,
-              note: "Electricity bill",
-              timestamp: "2025-10-04T12:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Gas",
-          budgeted: 3300,
-          spent: 3300,
-          icon: "🔥",
-          payments: [
-            {
-              id: "7",
-              amount: 3300,
-              note: "Gas refill",
-              timestamp: "2025-10-05T13:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Garbage",
-          budgeted: 500,
-          spent: 500,
-          icon: "🗑️",
-          payments: [
-            {
-              id: "8",
-              amount: 500,
-              note: "Garbage collection",
-              timestamp: "2025-10-06T07:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Shopping & Groceries",
-          budgeted: 6000,
-          spent: 7000,
-          icon: "🛒",
-          payments: [
-            {
-              id: "9",
-              amount: 7000,
-              note: "Grocery shopping",
-              timestamp: "2025-10-07T15:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Phone Bill",
-          budgeted: 2000,
-          spent: 1000,
-          icon: "📱",
-          payments: [
-            {
-              id: "10",
-              amount: 1000,
-              note: "Phone bill",
-              timestamp: "2025-10-08T10:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Olivia Training",
-          budgeted: 20000,
-          spent: 0,
-          icon: "📚",
-          payments: [],
-        },
-        {
-          name: "Land",
-          budgeted: 30000,
-          spent: 30000,
-          icon: "🌍",
-          payments: [
-            {
-              id: "11",
-              amount: 30000,
-              note: "Land payment",
-              timestamp: "2025-10-09T16:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        { name: "Giving", budgeted: 5000, spent: 0, icon: "🎁", payments: [] },
-        {
-          name: "Marriage Dinner",
-          budgeted: 5000,
-          spent: 0,
-          icon: "💑",
-          payments: [],
-        },
-        {
-          name: "Laundry",
-          budgeted: 3800,
-          spent: 3800,
-          icon: "👕",
-          payments: [
-            {
-              id: "12",
-              amount: 3800,
-              note: "Laundry service",
-              timestamp: "2025-10-10T09:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-        {
-          name: "Healing Program",
-          budgeted: 1700,
-          spent: 0,
-          icon: "💊",
-          payments: [],
-        },
-        {
-          name: "Hair & Barber",
-          budgeted: 1100,
-          spent: 0,
-          icon: "💇",
-          payments: [],
-        },
-        {
-          name: "Olivia Exams",
-          budgeted: 7000,
-          spent: 7000,
-          icon: "📝",
-          payments: [
-            {
-              id: "13",
-              amount: 7000,
-              note: "Exam fees",
-              timestamp: "2025-10-11T14:00:00Z",
-              method: "manual",
-            },
-          ],
-        },
-      ],
+        try {
+          // Get or create budget for current month/year
+          const budget = await budgetService.getOrCreateBudget(
+            currentMonth,
+            currentYear
+          );
 
-      addIncome: (income: Income) => {
-        set((state) => ({
-          incomeData: [...state.incomeData, income],
-        }));
+          // Set budget data in store
+          set({
+            currentBudgetId: budget.id,
+            incomeData: budget.incomes || [],
+            savings: budget.savings || [],
+            debts: budget.debts || [],
+            fixedExpenses: budget.fixed_expenses || [],
+            variableExpenses: budget.variable_expenses || [],
+            isLoading: false,
+          });
+
+          return budget;
+        } catch (error) {
+          console.error("Error initializing budget:", error);
+          set({ isLoading: false });
+          throw error;
+        }
       },
 
-      updateIncome: (oldName: string, newIncome: Income) => {
-        set((state) => ({
-          incomeData: state.incomeData.map((item) =>
-            item.name === oldName ? newIncome : item
-          ),
-        }));
+      /**
+       * Refresh budget data from API
+       */
+      refreshBudget: async () => {
+        const { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          return;
+        }
+
+        set({ isLoading: true });
+
+        try {
+          const budgets = await budgetService.getBudgets();
+          const budget = budgets.find((b) => b.id === currentBudgetId);
+
+          if (budget) {
+            set({
+              incomeData: budget.incomes || [],
+              savings: budget.savings || [],
+              debts: budget.debts || [],
+              fixedExpenses: budget.fixed_expenses || [],
+              variableExpenses: budget.variable_expenses || [],
+              isLoading: false,
+            });
+          }
+        } catch (error) {
+          console.error("Error refreshing budget:", error);
+          set({ isLoading: false });
+          throw error;
+        }
       },
 
-      deleteIncome: (name: string) => {
-        set((state) => ({
-          incomeData: state.incomeData.filter((item) => item.name !== name),
-        }));
+      // ============ INCOME METHODS ============
+
+      addIncome: async (
+        income: Omit<Income, "id" | "created_at" | "updated_at">
+      ) => {
+        let { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          currentBudgetId = get().currentBudgetId;
+        }
+
+        try {
+          const createdIncome = await incomeService.createIncome({
+            ...income,
+            budget: currentBudgetId,
+          });
+
+          set((state) => ({
+            incomeData: [...state.incomeData, createdIncome],
+          }));
+
+          return createdIncome;
+        } catch (error) {
+          console.error("Error adding income:", error);
+          throw error;
+        }
       },
 
-      addSaving: (saving: SavingsDebt) => {
-        set((state) => ({
-          savings: [...state.savings, saving],
-        }));
+      updateIncome: async (incomeId: string, newIncome: Partial<Income>) => {
+        try {
+          const updatedIncome = await incomeService.updateIncome(
+            incomeId,
+            newIncome
+          );
+
+          set((state) => ({
+            incomeData: state.incomeData.map((item) =>
+              item.id === incomeId ? { ...item, ...updatedIncome } : item
+            ),
+          }));
+
+          return updatedIncome;
+        } catch (error) {
+          console.error("Error updating income:", error);
+          throw error;
+        }
       },
 
-      updateSaving: (oldName: string, newSaving: SavingsDebt) => {
-        set((state) => ({
-          savings: state.savings.map((item) =>
-            item.name === oldName ? newSaving : item
-          ),
-        }));
+      deleteIncome: async (incomeId: string) => {
+        try {
+          await incomeService.deleteIncome(incomeId);
+
+          set((state) => ({
+            incomeData: state.incomeData.filter((item) => item.id !== incomeId),
+          }));
+        } catch (error) {
+          console.error("Error deleting income:", error);
+          throw error;
+        }
       },
 
-      deleteSaving: (name: string) => {
-        set((state) => ({
-          savings: state.savings.filter((item) => item.name !== name),
-        }));
+      // ============ SAVINGS METHODS ============
+
+      addSaving: async (
+        saving: Omit<
+          SavingsDebt,
+          "id" | "spent" | "payments" | "created_at" | "updated_at"
+        >
+      ) => {
+        let { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          currentBudgetId = get().currentBudgetId;
+        }
+
+        try {
+          const createdSaving = await savingsService.createSavings({
+            ...saving,
+            budget: currentBudgetId,
+          });
+
+          set((state) => ({
+            savings: [...state.savings, createdSaving],
+          }));
+
+          return createdSaving;
+        } catch (error) {
+          console.error("Error adding saving:", error);
+          throw error;
+        }
       },
 
-      addDebt: (debt: SavingsDebt) => {
-        set((state) => ({
-          debts: [...state.debts, debt],
-        }));
+      updateSaving: async (
+        savingId: string,
+        newSaving: Partial<SavingsDebt>
+      ) => {
+        try {
+          const updatedSaving = await savingsService.updateSavings(
+            savingId,
+            newSaving
+          );
+
+          set((state) => ({
+            savings: state.savings.map((item) =>
+              item.id === savingId ? { ...item, ...updatedSaving } : item
+            ),
+          }));
+
+          return updatedSaving;
+        } catch (error) {
+          console.error("Error updating saving:", error);
+          throw error;
+        }
       },
 
-      updateDebt: (oldName: string, newDebt: SavingsDebt) => {
-        set((state) => ({
-          debts: state.debts.map((item) =>
-            item.name === oldName ? newDebt : item
-          ),
-        }));
+      deleteSaving: async (savingId: string) => {
+        try {
+          await savingsService.deleteSavings(savingId);
+
+          set((state) => ({
+            savings: state.savings.filter((item) => item.id !== savingId),
+          }));
+        } catch (error) {
+          console.error("Error deleting saving:", error);
+          throw error;
+        }
       },
 
-      deleteDebt: (name: string) => {
-        set((state) => ({
-          debts: state.debts.filter((item) => item.name !== name),
-        }));
+      // ============ DEBT METHODS ============
+
+      addDebt: async (
+        debt: Omit<
+          SavingsDebt,
+          "id" | "spent" | "payments" | "created_at" | "updated_at"
+        >
+      ) => {
+        let { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          currentBudgetId = get().currentBudgetId;
+        }
+
+        try {
+          const createdDebt = await debtsService.createDebt({
+            ...debt,
+            budget: currentBudgetId,
+          });
+
+          set((state) => ({
+            debts: [...state.debts, createdDebt],
+          }));
+
+          return createdDebt;
+        } catch (error) {
+          console.error("Error adding debt:", error);
+          throw error;
+        }
       },
 
-      addFixedExpense: (expense: Expense) => {
-        set((state) => ({
-          fixedExpenses: [...state.fixedExpenses, expense],
-        }));
+      updateDebt: async (debtId: string, newDebt: Partial<SavingsDebt>) => {
+        try {
+          const updatedDebt = await debtsService.updateDebt(debtId, newDebt);
+
+          set((state) => ({
+            debts: state.debts.map((item) =>
+              item.id === debtId ? { ...item, ...updatedDebt } : item
+            ),
+          }));
+
+          return updatedDebt;
+        } catch (error) {
+          console.error("Error updating debt:", error);
+          throw error;
+        }
       },
 
-      updateFixedExpense: (oldName: string, newExpense: Expense) => {
-        set((state) => ({
-          fixedExpenses: state.fixedExpenses.map((item) =>
-            item.name === oldName ? newExpense : item
-          ),
-        }));
+      deleteDebt: async (debtId: string) => {
+        try {
+          await debtsService.deleteDebt(debtId);
+
+          set((state) => ({
+            debts: state.debts.filter((item) => item.id !== debtId),
+          }));
+        } catch (error) {
+          console.error("Error deleting debt:", error);
+          throw error;
+        }
       },
 
-      deleteFixedExpense: (name: string) => {
-        set((state) => ({
-          fixedExpenses: state.fixedExpenses.filter(
-            (item) => item.name !== name
-          ),
-        }));
+      // ============ EXPENSE METHODS ============
+
+      addFixedExpense: async (
+        expense: Omit<
+          Expense,
+          "id" | "spent" | "payments" | "type" | "created_at" | "updated_at"
+        >
+      ) => {
+        let { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          currentBudgetId = get().currentBudgetId;
+        }
+
+        try {
+          const createdExpense = await expenseService.createExpense({
+            ...expense,
+            type: "fixed",
+            budget: currentBudgetId,
+          });
+
+          set((state) => ({
+            fixedExpenses: [...state.fixedExpenses, createdExpense],
+          }));
+
+          return createdExpense;
+        } catch (error) {
+          console.error("Error adding fixed expense:", error);
+          throw error;
+        }
       },
 
-      addVariableExpense: (expense: Expense) => {
-        set((state) => ({
-          variableExpenses: [...state.variableExpenses, expense],
-        }));
+      updateFixedExpense: async (
+        expenseId: string,
+        newExpense: Partial<Expense>
+      ) => {
+        try {
+          const updatedExpense = await expenseService.updateExpense(
+            expenseId,
+            newExpense
+          );
+
+          set((state) => ({
+            fixedExpenses: state.fixedExpenses.map((item) =>
+              item.id === expenseId ? { ...item, ...updatedExpense } : item
+            ),
+          }));
+
+          return updatedExpense;
+        } catch (error) {
+          console.error("Error updating fixed expense:", error);
+          throw error;
+        }
       },
 
-      updateVariableExpense: (oldName: string, newExpense: Expense) => {
-        set((state) => ({
-          variableExpenses: state.variableExpenses.map((item) =>
-            item.name === oldName ? newExpense : item
-          ),
-        }));
+      deleteFixedExpense: async (expenseId: string) => {
+        try {
+          await expenseService.deleteExpense(expenseId);
+
+          set((state) => ({
+            fixedExpenses: state.fixedExpenses.filter(
+              (item) => item.id !== expenseId
+            ),
+          }));
+        } catch (error) {
+          console.error("Error deleting fixed expense:", error);
+          throw error;
+        }
       },
 
-      deleteVariableExpense: (name: string) => {
-        set((state) => ({
-          variableExpenses: state.variableExpenses.filter(
-            (item) => item.name !== name
-          ),
-        }));
+      addVariableExpense: async (
+        expense: Omit<
+          Expense,
+          "id" | "spent" | "payments" | "type" | "created_at" | "updated_at"
+        >
+      ) => {
+        let { currentBudgetId } = get();
+        if (!currentBudgetId) {
+          await get().initializeBudget();
+          currentBudgetId = get().currentBudgetId;
+        }
+
+        try {
+          const createdExpense = await expenseService.createExpense({
+            ...expense,
+            type: "variable",
+            budget: currentBudgetId,
+          });
+
+          set((state) => ({
+            variableExpenses: [...state.variableExpenses, createdExpense],
+          }));
+
+          return createdExpense;
+        } catch (error) {
+          console.error("Error adding variable expense:", error);
+          throw error;
+        }
       },
+
+      updateVariableExpense: async (
+        expenseId: string,
+        newExpense: Partial<Expense>
+      ) => {
+        try {
+          const updatedExpense = await expenseService.updateExpense(
+            expenseId,
+            newExpense
+          );
+
+          set((state) => ({
+            variableExpenses: state.variableExpenses.map((item) =>
+              item.id === expenseId ? { ...item, ...updatedExpense } : item
+            ),
+          }));
+
+          return updatedExpense;
+        } catch (error) {
+          console.error("Error updating variable expense:", error);
+          throw error;
+        }
+      },
+
+      deleteVariableExpense: async (expenseId: string) => {
+        try {
+          await expenseService.deleteExpense(expenseId);
+
+          set((state) => ({
+            variableExpenses: state.variableExpenses.filter(
+              (item) => item.id !== expenseId
+            ),
+          }));
+        } catch (error) {
+          console.error("Error deleting variable expense:", error);
+          throw error;
+        }
+      },
+
+      // ============ PAYMENT METHODS ============
+
+      recordPayment: async (
+        itemId: string,
+        amount: number,
+        categoryType: CategoryType,
+        note: string = "",
+        method: string = "manual"
+      ): Promise<PaymentResult> => {
+        try {
+          const paymentData = {
+            amount,
+            note: note || "Payment recorded",
+            timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+            method,
+          };
+
+          // Determine payment_for value and related object field based on category type
+          console.log(
+            "Payment debug - categoryType:",
+            categoryType,
+            "itemId:",
+            itemId
+          );
+          if (categoryType === "fixed" || categoryType === "variable") {
+            (paymentData as any).payment_for = "expenses";
+            (paymentData as any).expense = itemId;
+          } else if (categoryType === "savings") {
+            (paymentData as any).payment_for = "savings";
+            (paymentData as any).savings = itemId;
+          } else if (categoryType === "debts") {
+            (paymentData as any).payment_for = "debt";
+            (paymentData as any).debt = itemId;
+          }
+          console.log("Payment debug - final paymentData:", paymentData);
+
+          const createdPayment =
+            await paymentService.createPayment(paymentData);
+
+          // Refresh budget to get updated data
+          await get().refreshBudget();
+
+          return {
+            success: true,
+            category: categoryType,
+            paymentId: createdPayment.id,
+          };
+        } catch (error) {
+          console.error("Error recording payment:", error);
+          return {
+            success: false,
+            error: error.message || "Failed to record payment",
+          };
+        }
+      },
+
+      deletePayment: async (
+        paymentId: string,
+        categoryType: CategoryType
+      ): Promise<PaymentResult> => {
+        try {
+          await paymentService.deletePayment(paymentId);
+
+          // Refresh budget to get updated data
+          await get().refreshBudget();
+
+          return { success: true };
+        } catch (error) {
+          console.error("Error deleting payment:", error);
+          return {
+            success: false,
+            error: error.message || "Failed to delete payment",
+          };
+        }
+      },
+
+      // ============ CALCULATION METHODS ============
 
       getTotalIncome: (): number => {
         const { incomeData } = get();
-        return incomeData.reduce((sum, income) => sum + income.amount, 0);
+        return incomeData.reduce(
+          (sum, income) => sum + Number(income.amount),
+          0
+        );
       },
 
       getTotalSavings: (): number => {
         const { savings } = get();
-        return savings.reduce((sum, saving) => sum + saving.amount, 0);
-      },
-
-      getVariableExpensesStats: (): ExpenseStats => {
-        const { variableExpenses } = get();
-        return {
-          spent: variableExpenses.reduce((sum, expense) => sum + expense.spent, 0),
-          budgeted: variableExpenses.reduce((sum, expense) => sum + expense.budgeted, 0),
-        };
-      },
-
-      getSavingsStats: (): ExpenseStats => {
-        const { savings } = get();
-        return {
-          spent: savings.reduce((sum, saving) => sum + (saving.spent || 0), 0),
-          budgeted: savings.reduce((sum, saving) => sum + saving.amount, 0),
-        };
-      },
-
-      getFixedExpensesStats: (): ExpenseStats => {
-        const { fixedExpenses } = get();
-        return {
-          spent: fixedExpenses.reduce((sum, expense) => sum + expense.spent, 0),
-          budgeted: fixedExpenses.reduce((sum, expense) => sum + expense.budgeted, 0),
-        };
-      },
-
-      getDebtStats: (): ExpenseStats => {
-        const { debts } = get();
-        return {
-          spent: debts.reduce((sum, debt) => sum + (debt.spent || 0), 0),
-          budgeted: debts.reduce((sum, debt) => sum + debt.amount, 0),
-        };
+        return savings.reduce((sum, saving) => sum + Number(saving.amount), 0);
       },
 
       getTotalDebts: (): number => {
         const { debts } = get();
-        return debts.reduce((sum, debt) => sum + debt.amount, 0);
+        return debts.reduce((sum, debt) => sum + Number(debt.amount), 0);
       },
 
       getTotalBudgeted: (): number => {
         const { fixedExpenses, variableExpenses } = get();
         const fixedBudgeted = fixedExpenses.reduce(
-          (sum, exp) => sum + exp.budgeted,
+          (sum, exp) => sum + Number(exp.budgeted),
           0
         );
         const variableBudgeted = variableExpenses.reduce(
-          (sum, exp) => sum + exp.budgeted,
+          (sum, exp) => sum + Number(exp.budgeted),
           0
         );
         return fixedBudgeted + variableBudgeted;
       },
 
       getTotalSpent: (): number => {
-        const { fixedExpenses, variableExpenses } = get();
-        const fixedSpent = fixedExpenses.reduce(
-          (sum, exp) => sum + exp.spent,
-          0
-        );
-        const variableSpent = variableExpenses.reduce(
-          (sum, exp) => sum + exp.spent,
-          0
-        );
+        const store = get();
+        const { fixedExpenses, variableExpenses } = store;
+        const fixedSpent = fixedExpenses.reduce((sum, exp) => {
+          const monthlyPayments = store.filterPaymentsByCurrentMonth(
+            exp.payments || []
+          );
+          return (
+            sum +
+            monthlyPayments.reduce(
+              (paySum: number, payment: PaymentRecord) =>
+                paySum + Number(payment.amount),
+              0
+            )
+          );
+        }, 0);
+        const variableSpent = variableExpenses.reduce((sum, exp) => {
+          const monthlyPayments = store.filterPaymentsByCurrentMonth(
+            exp.payments || []
+          );
+          return (
+            sum +
+            monthlyPayments.reduce(
+              (paySum: number, payment: PaymentRecord) =>
+                paySum + Number(payment.amount),
+              0
+            )
+          );
+        }, 0);
         return fixedSpent + variableSpent;
       },
 
-      getTotalSpentFromPayments: (): number => {
-        const { fixedExpenses, variableExpenses, debts, savings } = get();
+      getFixedExpensesStats: (): ExpenseStats => {
+        const store = get();
+        const { fixedExpenses } = store;
+        return {
+          spent: fixedExpenses.reduce((sum, expense) => {
+            const monthlyPayments = store.filterPaymentsByCurrentMonth(
+              expense.payments || []
+            );
+            return (
+              sum +
+              monthlyPayments.reduce(
+                (paySum: number, payment: PaymentRecord) =>
+                  paySum + Number(payment.amount),
+                0
+              )
+            );
+          }, 0),
+          budgeted: fixedExpenses.reduce(
+            (sum, expense) => sum + Number(expense.budgeted),
+            0
+          ),
+        };
+      },
 
-        const fixedSpent = fixedExpenses.reduce((sum, exp) => {
-          const paymentsSum =
-            exp.payments?.reduce(
-              (paySum, payment) => paySum + payment.amount,
-              0
-            ) || 0;
-          return sum + paymentsSum;
-        }, 0);
+      getVariableExpensesStats: (): ExpenseStats => {
+        const store = get();
+        const { variableExpenses } = store;
+        return {
+          spent: variableExpenses.reduce((sum, expense) => {
+            const monthlyPayments = store.filterPaymentsByCurrentMonth(
+              expense.payments || []
+            );
+            return (
+              sum +
+              monthlyPayments.reduce(
+                (paySum: number, payment: PaymentRecord) =>
+                  paySum + Number(payment.amount),
+                0
+              )
+            );
+          }, 0),
+          budgeted: variableExpenses.reduce(
+            (sum, expense) => sum + Number(expense.budgeted),
+            0
+          ),
+        };
+      },
 
-        const variableSpent = variableExpenses.reduce((sum, exp) => {
-          const paymentsSum =
-            exp.payments?.reduce(
-              (paySum, payment) => paySum + payment.amount,
-              0
-            ) || 0;
-          return sum + paymentsSum;
-        }, 0);
+      getSavingsStats: (): ExpenseStats => {
+        const store = get();
+        const { savings } = store;
+        return {
+          spent: savings.reduce((sum, saving) => {
+            const monthlyPayments = store.filterPaymentsByCurrentMonth(
+              saving.payments || []
+            );
+            return (
+              sum +
+              monthlyPayments.reduce(
+                (paySum: number, payment: PaymentRecord) =>
+                  paySum + Number(payment.amount),
+                0
+              )
+            );
+          }, 0),
+          budgeted: savings.reduce(
+            (sum, saving) => sum + Number(saving.amount),
+            0
+          ),
+        };
+      },
 
-        const debtsPaid = debts.reduce((sum, debt) => {
-          const paymentsSum =
-            debt.payments?.reduce(
-              (paySum, payment) => paySum + payment.amount,
-              0
-            ) || 0;
-          return sum + paymentsSum;
-        }, 0);
+      getDebtStats: (): ExpenseStats => {
+        const store = get();
+        const { debts } = store;
+        return {
+          spent: debts.reduce((sum, debt) => {
+            const monthlyPayments = store.filterPaymentsByCurrentMonth(
+              debt.payments || []
+            );
+            return (
+              sum +
+              monthlyPayments.reduce(
+                (paySum: number, payment: PaymentRecord) =>
+                  paySum + Number(payment.amount),
+                0
+              )
+            );
+          }, 0),
+          budgeted: debts.reduce((sum, debt) => sum + Number(debt.amount), 0),
+        };
+      },
 
-        const savingsUsed = savings.reduce((sum, saving) => {
-          const paymentsSum =
-            saving.payments?.reduce(
-              (paySum, payment) => paySum + payment.amount,
-              0
-            ) || 0;
-          return sum + paymentsSum;
-        }, 0);
-
-        return fixedSpent + variableSpent + debtsPaid + savingsUsed;
+      getRemaining: (): number => {
+        const totalIncome = get().getTotalIncome();
+        const totalSpent = get().getTotalSpent();
+        return totalIncome - totalSpent;
       },
 
       getTotalPaymentCount: (): number => {
@@ -621,382 +770,72 @@ export const useBudgetStore = create<BudgetStore>()(
           .slice(0, limit);
       },
 
-      getRemaining: (): number => {
-        const totalIncome = get().getTotalIncome();
-        const totalSpent = get().getTotalSpent();
-        return totalIncome - totalSpent;
+      // ============ MONTH MANAGEMENT ============
+
+      filterPaymentsByCurrentMonth: (
+        payments: PaymentRecord[]
+      ): PaymentRecord[] => {
+        const { currentMonth, currentYear } = get();
+        return payments.filter((payment) => {
+          const paymentDate = new Date(payment.timestamp);
+          return (
+            paymentDate.getMonth() === currentMonth &&
+            paymentDate.getFullYear() === currentYear
+          );
+        });
       },
 
-      recordPayment: async (
-        expenseName: string,
-        amount: number,
-        categoryType: CategoryType,
-        note: string = ""
-      ): Promise<PaymentResult> => {
-        const { fixedExpenses, variableExpenses, debts, savings } = get();
+      setCurrentMonth: async (month: number, year?: number) => {
+        const { currentYear } = get();
+        let newMonth = month;
+        let newYear = year || currentYear;
 
-        console.log(
-          "Recording payment for:",
-          expenseName,
-          "Type:",
-          categoryType,
-          "Note:",
-          note
-        );
-
-        const paymentRecord: PaymentRecord = {
-          id: `payment_${Date.now()}_${Math.random()
-            .toString(36)
-            .substr(2, 9)}`,
-          amount: amount,
-          note: note || "Payment recorded",
-          timestamp: new Date().toISOString(),
-          method: "manual",
-        };
-
-        console.log("Payment record created:", paymentRecord);
-
-        switch (categoryType) {
-          case "fixed":
-            const fixedExpenseIndex = fixedExpenses.findIndex(
-              (exp) => exp.name === expenseName
-            );
-            if (fixedExpenseIndex !== -1) {
-              set((state) => ({
-                fixedExpenses: state.fixedExpenses.map((expense, index) =>
-                  index === fixedExpenseIndex
-                    ? {
-                        ...expense,
-                        spent: expense.spent + amount,
-                        payments: [...(expense.payments || []), paymentRecord],
-                      }
-                    : expense
-                ),
-              }));
-
-              return {
-                success: true,
-                category: "fixed",
-                paymentId: paymentRecord.id,
-              };
-            }
-            break;
-
-          case "variable":
-            const variableExpenseIndex = variableExpenses.findIndex(
-              (exp) => exp.name === expenseName
-            );
-            if (variableExpenseIndex !== -1) {
-              set((state) => ({
-                variableExpenses: state.variableExpenses.map((expense, index) =>
-                  index === variableExpenseIndex
-                    ? {
-                        ...expense,
-                        spent: expense.spent + amount,
-                        payments: [...(expense.payments || []), paymentRecord],
-                      }
-                    : expense
-                ),
-              }));
-
-              return {
-                success: true,
-                category: "variable",
-                paymentId: paymentRecord.id,
-              };
-            }
-            break;
-
-          case "debts":
-            const debtIndex = debts.findIndex(
-              (debt) => debt.name === expenseName
-            );
-            if (debtIndex !== -1) {
-              set((state) => ({
-                debts: state.debts.map((debt, index) =>
-                  index === debtIndex
-                    ? {
-                        ...debt,
-                        spent: (debt.spent || 0) + amount,
-                        payments: [...(debt.payments || []), paymentRecord],
-                      }
-                    : debt
-                ),
-              }));
-
-              return {
-                success: true,
-                category: "debts",
-                paymentId: paymentRecord.id,
-              };
-            }
-            break;
-
-          case "savings":
-            const savingIndex = savings.findIndex(
-              (saving) => saving.name === expenseName
-            );
-            console.log("Found saving index:", savingIndex);
-            console.log("savings", savings);
-
-            if (savingIndex !== -1) {
-              set((state) => ({
-                savings: state.savings.map((saving, index) =>
-                  index === savingIndex
-                    ? {
-                        ...saving,
-                        spent: parseFloat(String(saving.spent || 0)) + amount,
-                        payments: [...(saving.payments || []), paymentRecord],
-                      }
-                    : saving
-                ),
-              }));
-
-              return {
-                success: true,
-                category: "savings",
-                paymentId: paymentRecord.id,
-              };
-            }
-            break;
-
-          default:
-            return { success: false, error: "Invalid category type" };
+        // Handle month overflow/underflow
+        if (newMonth > 11) {
+          newMonth = 0;
+          newYear += 1;
+        } else if (newMonth < 0) {
+          newMonth = 11;
+          newYear -= 1;
         }
 
-        return {
-          success: false,
-          error: `Item "${expenseName}" not found in ${categoryType}`,
-        };
+        set({ currentMonth: newMonth, currentYear: newYear });
+
+        // Initialize budget for new month/year
+        await get().initializeBudget();
       },
 
-      deletePayment: (
-        paymentId: string,
-        categoryType: CategoryType,
-        expenseName: string
-      ): PaymentResult => {
-        switch (categoryType) {
-          case "fixed":
-            set((state) => ({
-              fixedExpenses: state.fixedExpenses.map((expense) => {
-                if (expense.name === expenseName) {
-                  const paymentToDelete = expense.payments.find(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentToDelete) {
-                    return {
-                      ...expense,
-                      spent: expense.spent - paymentToDelete.amount,
-                      payments: expense.payments.filter(
-                        (p) => p.id !== paymentId
-                      ),
-                    };
-                  }
-                }
-                return expense;
-              }),
-            }));
-            break;
-
-          case "variable":
-            set((state) => ({
-              variableExpenses: state.variableExpenses.map((expense) => {
-                if (expense.name === expenseName) {
-                  const paymentToDelete = expense.payments.find(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentToDelete) {
-                    return {
-                      ...expense,
-                      spent: expense.spent - paymentToDelete.amount,
-                      payments: expense.payments.filter(
-                        (p) => p.id !== paymentId
-                      ),
-                    };
-                  }
-                }
-                return expense;
-              }),
-            }));
-            break;
-
-          case "debts":
-            set((state) => ({
-              debts: state.debts.map((debt) => {
-                if (debt.name === expenseName) {
-                  const paymentToDelete = debt.payments.find(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentToDelete) {
-                    return {
-                      ...debt,
-                      spent: (debt.spent || 0) - paymentToDelete.amount,
-                      payments: debt.payments.filter((p) => p.id !== paymentId),
-                    };
-                  }
-                }
-                return debt;
-              }),
-            }));
-            break;
-
-          case "savings":
-            set((state) => ({
-              savings: state.savings.map((saving) => {
-                if (saving.name === expenseName) {
-                  const paymentToDelete = saving.payments.find(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentToDelete) {
-                    return {
-                      ...saving,
-                      spent: (saving.spent || 0) - paymentToDelete.amount,
-                      payments: saving.payments.filter(
-                        (p) => p.id !== paymentId
-                      ),
-                    };
-                  }
-                }
-                return saving;
-              }),
-            }));
-            break;
-
-          default:
-            return { success: false, error: "Invalid category type" };
-        }
-
-        return { success: true };
+      getCurrentMonth: (): number => {
+        return get().currentMonth;
       },
 
-      updatePayment: (
-        paymentId: string,
-        categoryType: CategoryType,
-        expenseName: string,
-        updatedPaymentData: Partial<PaymentRecord>
-      ): PaymentResult => {
-        switch (categoryType) {
-          case "fixed":
-            set((state) => ({
-              fixedExpenses: state.fixedExpenses.map((expense) => {
-                if (expense.name === expenseName) {
-                  const paymentIndex = expense.payments.findIndex(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentIndex !== -1) {
-                    const oldPayment = expense.payments[paymentIndex];
-                    const amountDiff =
-                      (updatedPaymentData.amount || oldPayment.amount) - oldPayment.amount;
-                    const updatedPayments = [...expense.payments];
-                    updatedPayments[paymentIndex] = {
-                      ...oldPayment,
-                      ...updatedPaymentData,
-                    };
+      getCurrentYear: (): number => {
+        return get().currentYear;
+      },
 
-                    return {
-                      ...expense,
-                      spent: expense.spent + amountDiff,
-                      payments: updatedPayments,
-                    };
-                  }
-                }
-                return expense;
-              }),
-            }));
-            break;
+      getMonthName: (): string => {
+        const { currentMonth } = get();
+        return MONTHS[currentMonth];
+      },
 
-          case "variable":
-            set((state) => ({
-              variableExpenses: state.variableExpenses.map((expense) => {
-                if (expense.name === expenseName) {
-                  const paymentIndex = expense.payments.findIndex(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentIndex !== -1) {
-                    const oldPayment = expense.payments[paymentIndex];
-                    const amountDiff =
-                      (updatedPaymentData.amount || oldPayment.amount) - oldPayment.amount;
-                    const updatedPayments = [...expense.payments];
-                    updatedPayments[paymentIndex] = {
-                      ...oldPayment,
-                      ...updatedPaymentData,
-                    };
+      changeMonth: async (direction: number) => {
+        const { currentMonth, currentYear } = get();
+        let newMonth = currentMonth + direction;
+        let newYear = currentYear;
 
-                    return {
-                      ...expense,
-                      spent: expense.spent + amountDiff,
-                      payments: updatedPayments,
-                    };
-                  }
-                }
-                return expense;
-              }),
-            }));
-            break;
-
-          case "debts":
-            set((state) => ({
-              debts: state.debts.map((debt) => {
-                if (debt.name === expenseName) {
-                  const paymentIndex = debt.payments.findIndex(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentIndex !== -1) {
-                    const oldPayment = debt.payments[paymentIndex];
-                    const amountDiff =
-                      (updatedPaymentData.amount || oldPayment.amount) - oldPayment.amount;
-                    const updatedPayments = [...debt.payments];
-                    updatedPayments[paymentIndex] = {
-                      ...oldPayment,
-                      ...updatedPaymentData,
-                    };
-
-                    return {
-                      ...debt,
-                      spent: (debt.spent || 0) + amountDiff,
-                      payments: updatedPayments,
-                    };
-                  }
-                }
-                return debt;
-              }),
-            }));
-            break;
-
-          case "savings":
-            set((state) => ({
-              savings: state.savings.map((saving) => {
-                if (saving.name === expenseName) {
-                  const paymentIndex = saving.payments.findIndex(
-                    (p) => p.id === paymentId
-                  );
-                  if (paymentIndex !== -1) {
-                    const oldPayment = saving.payments[paymentIndex];
-                    const amountDiff =
-                      (updatedPaymentData.amount || oldPayment.amount) - oldPayment.amount;
-                    const updatedPayments = [...saving.payments];
-                    updatedPayments[paymentIndex] = {
-                      ...oldPayment,
-                      ...updatedPaymentData,
-                    };
-
-                    return {
-                      ...saving,
-                      spent: (saving.spent || 0) + amountDiff,
-                      payments: updatedPayments,
-                    };
-                  }
-                }
-                return saving;
-              }),
-            }));
-            break;
-
-          default:
-            return { success: false, error: "Invalid category type" };
+        // Handle month overflow/underflow
+        if (newMonth > 11) {
+          newMonth = 0;
+          newYear += 1;
+        } else if (newMonth < 0) {
+          newMonth = 11;
+          newYear -= 1;
         }
 
-        return { success: true };
+        set({ currentMonth: newMonth, currentYear: newYear });
+
+        // Initialize budget for new month/year
+        await get().initializeBudget();
       },
 
       resetBudget: () => {
@@ -1006,6 +845,7 @@ export const useBudgetStore = create<BudgetStore>()(
           debts: [],
           fixedExpenses: [],
           variableExpenses: [],
+          currentBudgetId: null,
         });
       },
     }),
@@ -1013,11 +853,9 @@ export const useBudgetStore = create<BudgetStore>()(
       name: "budget-storage",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
-        incomeData: state.incomeData,
-        savings: state.savings,
-        debts: state.debts,
-        fixedExpenses: state.fixedExpenses,
-        variableExpenses: state.variableExpenses,
+        currentMonth: state.currentMonth,
+        currentYear: state.currentYear,
+        currentBudgetId: state.currentBudgetId,
       }),
     }
   )

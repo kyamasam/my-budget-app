@@ -146,7 +146,7 @@ Each expense has:
 
 - Background: `bg-white`
 - Border radius: `rounded-2xl` or `rounded-3xl`
-- Shadow: `shadow-sm` or `shadow-lg`
+- Shadow: ``or`shadow-lg`
 - Padding: `p-4` or `p-6`
 
 ---

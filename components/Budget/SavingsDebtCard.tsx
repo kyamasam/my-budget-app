@@ -83,7 +83,7 @@ function SavingsDebtCard({
       spent: parseFloat(editSpent) || 0,
       payments: item.payments || [],
     };
-    updateItem(item.name, newItem, type);
+    updateItem(item.id, newItem, type);
   };
 
   if (isEditing) {
@@ -155,6 +155,7 @@ function SavingsDebtCard({
     <TouchableOpacity
       onPress={() => {
         const expenseItem: Expense = {
+          id: item.id,
           name: item.name,
           icon: item.icon,
           budgeted: item.amount,
@@ -164,7 +165,8 @@ function SavingsDebtCard({
         setCategoryType(type);
         setShowPaymentOptions(true);
       }}
-      className="bg-white rounded-2xl p-4 mb-3 shadow-sm"
+      // className="bg-white rounded-2xl p-4 mb-3 "
+      className="rounded-2xl p-4 mb-3"
       activeOpacity={0.7}
     >
       {/* Header */}
@@ -204,6 +206,7 @@ function SavingsDebtCard({
             onPress={(e) => {
               e.stopPropagation();
               const expenseItem: Expense = {
+                id: item.id,
                 name: item.name,
                 icon: item.icon,
                 budgeted: item.amount,
@@ -239,13 +242,13 @@ function SavingsDebtCard({
               ? percentage > 80
                 ? "bg-green-500"
                 : percentage > 50
-                ? "bg-yellow-500"
-                : "bg-red-500"
+                  ? "bg-yellow-500"
+                  : "bg-red-500"
               : percentage > 80
-              ? "bg-green-500"
-              : percentage > 50
-              ? "bg-yellow-500"
-              : "bg-gray-500"
+                ? "bg-green-500"
+                : percentage > 50
+                  ? "bg-yellow-500"
+                  : "bg-gray-500"
           }`}
           style={{ width: `${Math.min(percentage, 100)}%` }}
         />

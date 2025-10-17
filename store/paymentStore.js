@@ -33,7 +33,7 @@ export const usePaymentStore = create((set, get) => ({
     try {
       const response = await paymentService.getDisbursementPreview(siteId);
 
-      if (response.success) {
+      if (response) {
         set({
           disbursementData: response.data,
           isLoadingDisbursement: false,
@@ -63,7 +63,7 @@ export const usePaymentStore = create((set, get) => ({
         userIds
       );
 
-      if (response.success) {
+      if (response) {
         set({ isProcessingPayment: false });
 
         // Refresh disbursement data after successful processing
@@ -91,7 +91,7 @@ export const usePaymentStore = create((set, get) => ({
     try {
       const response = await paymentService.getMyPayData(siteId);
 
-      if (response.success) {
+      if (response) {
         set({
           myPayData: response.data,
           isLoadingMyPay: false,
@@ -118,7 +118,7 @@ export const usePaymentStore = create((set, get) => ({
     try {
       const response = await paymentService.processMyPayPayment(siteId, amount);
 
-      if (response.success) {
+      if (response) {
         set({ isProcessingPayment: false });
 
         // Refresh MyPay data after successful processing
@@ -146,7 +146,7 @@ export const usePaymentStore = create((set, get) => ({
     try {
       const response = await paymentService.getPaymentReports(siteId, filters);
 
-      if (response.success) {
+      if (response) {
         set({
           paymentReports: response.data,
           isLoadingReports: false,
@@ -173,7 +173,7 @@ export const usePaymentStore = create((set, get) => ({
     try {
       const response = await paymentService.getWorkerPayments(siteId, workerId);
 
-      if (response.success) {
+      if (response) {
         set({
           workerPayments: response.data,
           isLoadingWorkers: false,

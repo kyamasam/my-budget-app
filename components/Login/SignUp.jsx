@@ -9,11 +9,11 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-import { useAuth } from "../../contexts/AuthContext";
+// import { useAuth } from "../../contexts/AuthContext";
 
 export default function SignUpComponent() {
   const router = useRouter();
-  const { login } = useAuth();
+  // const { login } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,7 +36,7 @@ export default function SignUpComponent() {
 
     const result = await login(userData);
 
-    if (result.success) {
+    if (result) {
       router.replace('/(tabs)');
     } else {
       Alert.alert('Error', result.error || 'Sign up failed');
@@ -152,9 +152,8 @@ export default function SignUpComponent() {
 
               {/* Create Account Button */}
               <TouchableOpacity
-                className={`rounded-xl py-4 mt-6 ${
-                  isLoading ? 'bg-gray-400' : 'bg-blue-500'
-                }`}
+                className={`rounded-xl py-4 mt-6 ${isLoading ? 'bg-gray-400' : 'bg-blue-500'
+                  }`}
                 onPress={handleSignUp}
                 disabled={isLoading}
               >

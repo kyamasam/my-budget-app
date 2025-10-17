@@ -10,6 +10,7 @@ import Toast from "react-native-toast-message";
 export const handleErrorWithToast = (error) => {
   const status = error.response?.status || 500;
   let standardizedError;
+  console.log("acutal eror", error);
 
   // For 500+ errors, return a standardized JSON error object
   if (status >= 500) {

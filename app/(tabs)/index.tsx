@@ -1,7 +1,8 @@
-import { Plus } from "lucide-react-native";
-import React, { useState } from "react";
+import { ChevronDown, ChevronUp, Plus } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
 
 import ExpenseCard from "@/components/Budget/ExpenseCard";
+import IncomeCard from "@/components/Budget/IncomeCard";
 import SavingsDebtCard from "@/components/Budget/SavingsDebtCard";
 import AddEditModal from "@/components/Home/Payment/AddEditModal";
 import PaymentMethodSelector from "@/components/Home/Payment/PaymentMethodSelector";
@@ -10,16 +11,15 @@ import RecordPayment from "@/components/Home/Payment/RecordPayment";
 import { useBudgetStore } from "@/store/budgetStore";
 import {
   Alert,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import AccountBalanceCard from "@/components/Budget/AccountBalanceCard";
-import IncomeCard from "@/components/Budget/IncomeCard";
 import IndexHeader from "@/components/Home/IndexHeader";
 import {
   Expense,
@@ -30,6 +30,8 @@ import {
 export default function BudgetsTab() {
   // Use budget store for data persistence
   const {
+    currentMonth,
+    currentYear,
     incomeData,
     savings,
     debts,
@@ -57,7 +59,18 @@ export default function BudgetsTab() {
     getDebtStats,
     getFixedExpensesStats,
     getVariableExpensesStats,
+    getMonthName,
+    changeMonth,
+    setCurrentMonth,
+    initializeBudget,
   } = useBudgetStore();
+
+  // Set current month and initialize budget on component load
+  useEffect(() => {
+    const now = new Date();
+    setCurrentMonth(now.getMonth(), now.getFullYear());
+    initializeBudget();
+  }, [setCurrentMonth, initializeBudget]);
 
   const [selectedCategory, setSelectedCategory] = useState<Expense | null>(
     null
@@ -65,7 +78,6 @@ export default function BudgetsTab() {
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);
   const [paymentCategory, setPaymentCategory] = useState<Expense | null>(null);
   const [categoryType, setCategoryType] = useState<string | null>(null);
-  const [currentMonth, setCurrentMonth] = useState(new Date(2025, 9, 1)); // October 2025
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [invitePermission, setInvitePermission] = useState("view");
@@ -101,26 +113,14 @@ export default function BudgetsTab() {
     budgeted: "",
   });
 
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-
-  const changeMonth = (direction: number) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(currentMonth.getMonth() + direction);
-    setCurrentMonth(newMonth);
-  };
+  // Section visibility states
+  const [sectionsExpanded, setSectionsExpanded] = useState({
+    income: true,
+    savings: true,
+    debts: true,
+    fixed: true,
+    variable: true,
+  });
 
   const handleInvite = () => {
     console.log("Inviting:", inviteEmail, "with permission:", invitePermission);
@@ -238,13 +238,13 @@ export default function BudgetsTab() {
           style: "destructive",
           onPress: () => {
             if (type === "savings") {
-              deleteSaving(item.name);
+              deleteSaving(item.id);
             } else if (type === "debts") {
-              deleteDebt(item.name);
+              deleteDebt(item.id);
             } else if (type === "fixed") {
-              deleteFixedExpense(item.name);
+              deleteFixedExpense(item.id);
             } else if (type === "variable") {
-              deleteVariableExpense(item.name);
+              deleteVariableExpense(item.id);
             }
           },
         },
@@ -273,6 +273,13 @@ export default function BudgetsTab() {
     return "bg-app-success";
   };
 
+  const toggleSection = (section: keyof typeof sectionsExpanded) => {
+    setSectionsExpanded((prev) => ({
+      ...prev,
+      [section]: !prev[section],
+    }));
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-app-surface">
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
@@ -280,9 +287,46 @@ export default function BudgetsTab() {
       {/* Header */}
       <IndexHeader />
 
+      {/* Month Switcher */}
+      <View className="px-4 pt-2 pb-3">
+        <View className="bg-white rounded-xl  p-3">
+          <View className="flex-row items-center justify-between">
+            <TouchableOpacity
+              onPress={() => changeMonth(-1)}
+              className="w-9 h-9 bg-app-primary-light rounded-full items-center justify-center"
+              activeOpacity={0.7}
+            >
+              <ChevronDown
+                size={20}
+                color="#388E3C"
+                style={{ transform: [{ rotate: "90deg" }] }}
+              />
+            </TouchableOpacity>
+
+            <View className="flex-1 items-center px-3">
+              <Text className="text-lg font-bold text-app-text-primary">
+                {getMonthName()} {currentYear}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => changeMonth(1)}
+              className="w-9 h-9 bg-app-primary-light rounded-full items-center justify-center"
+              activeOpacity={0.7}
+            >
+              <ChevronDown
+                size={20}
+                color="#388E3C"
+                style={{ transform: [{ rotate: "-90deg" }] }}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
       {/* Content */}
       <ScrollView
-        className="flex-1 px-4 pt-4 pb-24"
+        className="flex-1 px-4 pt-4"
         showsVerticalScrollIndicator={false}
       >
         {/* Account Balance Card */}
@@ -292,282 +336,448 @@ export default function BudgetsTab() {
           remaining={remaining}
         />
         <View className="mb-6">
-          <View className="flex-row justify-between items-center mb-3 px-1">
-            <Text className="font-semibold w-10/12 text-app-primary-700 text-sm">
-              💰 INCOME - Total: KES {totalIncome.toLocaleString()}
-            </Text>
+          <TouchableOpacity
+            onPress={() => toggleSection("income")}
+            className="flex-row justify-between items-center mb-3 px-1"
+            activeOpacity={0.7}
+          >
+            <View className="flex-row items-center gap-2 flex-1">
+              <Text className="font-semibold text-app-primary-700 text-md">
+                💰 INCOME - Total: KES {totalIncome.toLocaleString()}
+              </Text>
+              {sectionsExpanded.income ? (
+                <ChevronUp size={16} color="#388E3C" />
+              ) : (
+                <ChevronDown size={16} color="#388E3C" />
+              )}
+            </View>
             {incomeData.length > 0 && (
               <TouchableOpacity
-                onPress={() => openAddModal("income")}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  openAddModal("income");
+                }}
                 className="w-8 h-8 bg-app-primary-100 rounded-full flex items-center justify-center"
               >
                 <Plus size={16} color="#388E3C" />
               </TouchableOpacity>
             )}
-          </View>
+          </TouchableOpacity>
 
-          {incomeData.length === 0 ? (
-            <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
-              <View className="w-12 h-12 bg-app-primary-50 rounded-full items-center justify-center mb-2">
-                <Text className="text-xl">💼</Text>
-              </View>
-              <Text className="text-app-text-secondary font-medium mb-1">
-                No Income yet
-              </Text>
-              <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
-                Add the your monthly income
-              </Text>
-              <TouchableOpacity
-                onPress={() => openAddModal("income")}
-                className="px-5 py-2 bg-app-primary rounded-full flex-row items-center gap-2"
-                activeOpacity={0.8}
-              >
-                <Plus size={14} color="white" />
-                <Text className="text-white font-medium text-sm">
-                  Add Income
+          <View style={{ display: sectionsExpanded.income ? "flex" : "none" }}>
+            {incomeData.length === 0 && (
+              <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
+                <View className="w-12 h-12 bg-app-primary-50 rounded-full items-center justify-center mb-2">
+                  <Text className="text-xl">💼</Text>
+                </View>
+                <Text className="text-app-text-secondary font-medium mb-1">
+                  No Income yet
                 </Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            incomeData.map((income, idx) => (
-              <IncomeCard
-                key={idx}
-                item={income}
-                editingItems={editingItems}
-                toggleEdit={toggleEdit}
-                updateItem={updateItem}
-                handleDelete={handleDelete}
-              />
-            ))
-          )}
+                <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
+                  Add the your monthly income
+                </Text>
+                <TouchableOpacity
+                  onPress={() => openAddModal("income")}
+                  className="px-5 py-2 bg-app-primary rounded-full flex-row items-center gap-2"
+                  activeOpacity={0.8}
+                >
+                  <Plus size={14} color="white" />
+                  <Text className="text-white font-medium text-sm">
+                    Add Income
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {incomeData.length > 0 && (
+              <View className="bg-white rounded-2xl  p-4">
+                {incomeData.map((income, idx) => (
+                  <IncomeCard
+                    key={idx}
+                    item={income}
+                    editingItems={editingItems}
+                    toggleEdit={toggleEdit}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         </View>
         {/* Savings */}
         <View className="mb-3">
-          <View className="flex-row justify-between items-center mb-3 px-1">
-            <Text className="font-semibold w-10/12 text-app-success-700 text-sm">
-              💰 SAVINGS - Budgeted: KES{" "}
-              {savingsStats.budgeted?.toLocaleString() || 0} | Saved: KES{" "}
-              {savingsStats.spent?.toLocaleString() || 0}
-            </Text>
-            {savings.length > 0 && (
+          <View className="bg-app-success-light rounded-xl p-3">
+            <View className="flex-row items-start justify-between gap-2">
               <TouchableOpacity
-                onPress={() => openAddModal("savings")}
-                className="w-8 h-8 bg-app-success-100 rounded-full flex items-center justify-center"
+                onPress={() => toggleSection("savings")}
+                className="flex-1"
                 activeOpacity={0.7}
               >
-                <Plus size={16} color="#388E3C" />
+                {/* Title Row */}
+                <View className="flex-row text-lg items-center gap-2 mb-1.5">
+                  <Text className="">💰</Text>
+                  <Text className="font-bold  text-lg text-app-success-dark uppercase">
+                    SAVINGS
+                  </Text>
+                  {sectionsExpanded.savings ? (
+                    <ChevronUp size={14} color="#16a34a" />
+                  ) : (
+                    <ChevronDown size={14} color="#16a34a" />
+                  )}
+                </View>
+
+                {/* Stats Row */}
+                <View className="flex-row flex-wrap  gap-x-3 ">
+                  <Text className="text-sm text-app-success-dark">
+                    <Text className="font-medium">Budgeted: </Text>
+                    <Text className="font-bold">
+                      KES {savingsStats.budgeted?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                  <Text className="text-sm text-app-success-dark">
+                    <Text className="font-medium">Saved: </Text>
+                    <Text className="font-bold">
+                      KES {savingsStats.spent?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                </View>
               </TouchableOpacity>
-            )}
-          </View>
-          {savings.length === 0 ? (
-            <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
-              <View className="w-12 h-12 bg-app-success-50 rounded-full items-center justify-center mb-2">
-                <Text className="text-xl">💰</Text>
-              </View>
-              <Text className="text-app-text-secondary font-medium mb-1">
-                No savings yet
-              </Text>
-              <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
-                Add the savings you want to track for this month
-              </Text>
-              <TouchableOpacity
-                onPress={() => openAddModal("savings")}
-                className="px-5 py-2 bg-app-success rounded-full flex-row items-center gap-2"
-                activeOpacity={0.8}
-              >
-                <Plus size={14} color="white" />
-                <Text className="text-white font-medium text-sm">
-                  Add Savings
-                </Text>
-              </TouchableOpacity>
+
+              {/* Add Button */}
+              {savings.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => openAddModal("savings")}
+                  className="w-8 h-8 bg-app-success-100 rounded-full items-center justify-center"
+                  activeOpacity={0.7}
+                >
+                  <Plus size={14} color="#16a34a" />
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            savings.map((saving: any, idx: number) => (
-              <SavingsDebtCard
-                key={idx}
-                item={saving}
-                type="savings"
-                editingItems={editingItems}
-                toggleEdit={toggleEdit}
-                updateItem={updateItem}
-                handleDelete={handleDelete}
-                setPaymentCategory={setPaymentCategory}
-                setShowPaymentOptions={setShowPaymentOptions}
-                setCategoryType={setCategoryType}
-              />
-            ))
+          </View>
+          {sectionsExpanded.savings && (
+            <View className="min-h-[120px]">
+              {savings.length === 0 ? (
+                <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
+                  <View className="w-12 h-12 bg-app-success-50 rounded-full items-center justify-center mb-2">
+                    <Text className="text-xl">💰</Text>
+                  </View>
+                  <Text className="text-app-text-secondary font-medium mb-1">
+                    No savings yet
+                  </Text>
+                  <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
+                    Add the savings you want to track for this month
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => openAddModal("savings")}
+                    className="px-5 py-2 bg-app-success rounded-full flex-row items-center gap-2"
+                    activeOpacity={0.8}
+                  >
+                    <Plus size={14} color="white" />
+                    <Text className="text-white font-medium text-sm">
+                      Add Savings
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="bg-white rounded-2xl  p-4">
+                  {savings.map((saving: any, idx: number) => (
+                    <SavingsDebtCard
+                      key={idx}
+                      item={saving}
+                      type="savings"
+                      editingItems={editingItems}
+                      toggleEdit={toggleEdit}
+                      updateItem={updateItem}
+                      handleDelete={handleDelete}
+                      setPaymentCategory={setPaymentCategory}
+                      setShowPaymentOptions={setShowPaymentOptions}
+                      setCategoryType={setCategoryType}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
           )}
         </View>
         {/* Debts */}
         <View className="mb-6">
-          <View className="flex-row justify-between items-center mb-3">
-            <Text className="font-semibold w-10/12 text-app-danger-700 text-sm">
-              💳 DEBTS - Budgeted: KES{" "}
-              {debtStats.budgeted?.toLocaleString() || 0} | Paid: KES{" "}
-              {debtStats.spent?.toLocaleString() || 0}
-            </Text>
-            {debts.length > 0 && (
+          <View className="bg-app-danger-light rounded-xl p-3 ">
+            <View className="flex-row items-start justify-between gap-2">
               <TouchableOpacity
-                onPress={() => openAddModal("debts")}
-                className="w-8 h-8 bg-app-danger-100 rounded-full flex items-center justify-center"
+                onPress={() => toggleSection("debts")}
+                className="flex-1"
                 activeOpacity={0.7}
               >
-                <Plus size={16} color="#E64A19" />
+                <View className="flex-row items-center gap-2 mb-1.5">
+                  <Text className="text-base">💳</Text>
+                  <Text className="font-bold text-lg text-app-danger-dark uppercase">
+                    DEBTS
+                  </Text>
+                  {sectionsExpanded.debts ? (
+                    <ChevronUp size={14} color="#E64A19" />
+                  ) : (
+                    <ChevronDown size={14} color="#E64A19" />
+                  )}
+                </View>
+
+                <View className="flex-row flex-wrap gap-x-3 ">
+                  <Text className="text-sm text-app-danger-dark">
+                    <Text className="font-medium">Budgeted: </Text>
+                    <Text className="font-bold">
+                      KES {debtStats.budgeted?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                  <Text className="text-sm text-app-danger-dark">
+                    <Text className="font-medium">Paid: </Text>
+                    <Text className="font-bold">
+                      KES {debtStats.spent?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                </View>
               </TouchableOpacity>
-            )}
-          </View>
-          {debts.length === 0 ? (
-            <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
-              <View className="w-12 h-12 bg-app-danger-50 rounded-full items-center justify-center mb-2">
-                <Text className="text-xl">💳</Text>
-              </View>
-              <Text className="text-app-text-secondary font-medium mb-1">
-                No debts tracked
-              </Text>
-              <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
-                Add debts you're paying off this month
-              </Text>
-              <TouchableOpacity
-                onPress={() => openAddModal("debts")}
-                className="px-5 py-2 bg-app-danger rounded-full flex-row items-center gap-2"
-                activeOpacity={0.8}
-              >
-                <Plus size={14} color="white" />
-                <Text className="text-white font-medium text-sm">Add Debt</Text>
-              </TouchableOpacity>
+
+              {debts.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => openAddModal("debts")}
+                  className="w-8 h-8 bg-app-danger-100 rounded-full items-center justify-center"
+                  activeOpacity={0.7}
+                >
+                  <Plus size={14} color="#E64A19" />
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            debts.map((debt: any, idx: number) => (
-              <SavingsDebtCard
-                key={idx}
-                item={debt}
-                type="debts"
-                editingItems={editingItems}
-                toggleEdit={toggleEdit}
-                updateItem={updateItem}
-                handleDelete={handleDelete}
-                setPaymentCategory={setPaymentCategory}
-                setShowPaymentOptions={setShowPaymentOptions}
-                setCategoryType={setCategoryType}
-              />
-            ))
+          </View>
+          {sectionsExpanded.debts && (
+            <View className="min-h-[120px]">
+              {debts.length === 0 ? (
+                <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
+                  <View className="w-12 h-12 bg-app-danger-50 rounded-full items-center justify-center mb-2">
+                    <Text className="text-xl">💳</Text>
+                  </View>
+                  <Text className="text-app-text-secondary font-medium mb-1">
+                    No debts tracked
+                  </Text>
+                  <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
+                    Add debts you're paying off this month
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => openAddModal("debts")}
+                    className="px-5 py-2 bg-app-danger rounded-full flex-row items-center gap-2"
+                    activeOpacity={0.8}
+                  >
+                    <Plus size={14} color="white" />
+                    <Text className="text-white font-medium text-sm">
+                      Add Debt
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="bg-white rounded-2xl  p-4">
+                  {debts.map((debt: any, idx: number) => (
+                    <SavingsDebtCard
+                      key={idx}
+                      item={debt}
+                      type="debts"
+                      editingItems={editingItems}
+                      toggleEdit={toggleEdit}
+                      updateItem={updateItem}
+                      handleDelete={handleDelete}
+                      setPaymentCategory={setPaymentCategory}
+                      setShowPaymentOptions={setShowPaymentOptions}
+                      setCategoryType={setCategoryType}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
           )}
         </View>
         {/* Fixed Expenses */}
         <View className="mb-6">
-          <View className="flex-row justify-between items-center mb-3 px-1">
-            <Text className="text-sm font-bold w-10/12 text-app-text-primary">
-              📌 Fixed Expenses - Budgeted: KES{" "}
-              {fixedExpensesStats.budgeted?.toLocaleString() || 0} | Spent: KES{" "}
-              {fixedExpensesStats.spent?.toLocaleString() || 0}
-            </Text>
-
-            {fixedExpenses.length > 0 && (
+          <View className="bg-app-accent-light rounded-xl p-3 ">
+            <View className="flex-row items-start justify-between gap-2">
               <TouchableOpacity
-                onPress={() => openAddModal("fixed")}
-                className="w-8 h-8 bg-app-accent-100 rounded-full flex items-center justify-center"
+                onPress={() => toggleSection("fixed")}
+                className="flex-1"
                 activeOpacity={0.7}
               >
-                <Plus size={16} color="#1976D2" />
+                <View className="flex-row items-center gap-2 mb-1.5">
+                  <Text className="text-base">📌</Text>
+                  <Text className="font-bold text-md text-app-accent-dark uppercase">
+                    Fixed Expenses
+                  </Text>
+                  {sectionsExpanded.fixed ? (
+                    <ChevronUp size={14} color="#1976D2" />
+                  ) : (
+                    <ChevronDown size={14} color="#1976D2" />
+                  )}
+                </View>
+
+                <View className="flex-row flex-wrap gap-x-3 ">
+                  <Text className="text-sm text-app-accent-dark">
+                    <Text className="font-medium">Budgeted: </Text>
+                    <Text className="font-bold">
+                      KES {fixedExpensesStats.budgeted?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                  <Text className="text-sm text-app-accent-dark">
+                    <Text className="font-medium">Spent: </Text>
+                    <Text className="font-bold">
+                      KES {fixedExpensesStats.spent?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                </View>
               </TouchableOpacity>
-            )}
-          </View>
-          {fixedExpenses.length === 0 ? (
-            <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
-              <View className="w-12 h-12 bg-app-accent-50 rounded-full items-center justify-center mb-2">
-                <Text className="text-sm">📌</Text>
-              </View>
-              <Text className="text-app-text-secondary font-medium mb-1">
-                No fixed expenses
-              </Text>
-              <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
-                Add recurring expenses like rent and bills
-              </Text>
-              <TouchableOpacity
-                onPress={() => openAddModal("fixed")}
-                className="px-5 py-2 bg-app-accent rounded-full flex-row items-center gap-2"
-                activeOpacity={0.8}
-              >
-                <Plus size={14} color="white" />
-                <Text className="text-white font-medium text-sm">
-                  Add Fixed Expense
-                </Text>
-              </TouchableOpacity>
+
+              {fixedExpenses.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => openAddModal("fixed")}
+                  className="w-8 h-8 bg-app-accent-100 rounded-full items-center justify-center"
+                  activeOpacity={0.7}
+                >
+                  <Plus size={14} color="#1976D2" />
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            fixedExpenses.map((expense: any, idx: number) => (
-              <ExpenseCard
-                key={idx}
-                expense={expense}
-                type="fixed"
-                editingItems={editingItems}
-                toggleEdit={toggleEdit}
-                updateItem={updateItem}
-                handleDelete={handleDelete}
-                setPaymentCategory={setPaymentCategory}
-                setShowPaymentOptions={setShowPaymentOptions}
-                setCategoryType={setCategoryType}
-                getProgressColor={getProgressColor}
-              />
-            ))
+          </View>
+          {sectionsExpanded.fixed && (
+            <View className="min-h-[120px]">
+              {fixedExpenses.length === 0 ? (
+                <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
+                  <View className="w-12 h-12 bg-app-accent-50 rounded-full items-center justify-center mb-2">
+                    <Text className="text-sm">📌</Text>
+                  </View>
+                  <Text className="text-app-text-secondary font-medium mb-1">
+                    No fixed expenses
+                  </Text>
+                  <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
+                    Add recurring expenses like rent and bills
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => openAddModal("fixed")}
+                    className="px-5 py-2 bg-app-accent rounded-full flex-row items-center gap-2"
+                    activeOpacity={0.8}
+                  >
+                    <Plus size={14} color="white" />
+                    <Text className="text-white font-medium text-sm">
+                      Add Fixed Expense
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="bg-white rounded-2xl  p-4">
+                  {fixedExpenses.map((expense: any, idx: number) => (
+                    <ExpenseCard
+                      key={idx}
+                      expense={expense}
+                      type="fixed"
+                      editingItems={editingItems}
+                      toggleEdit={toggleEdit}
+                      updateItem={updateItem}
+                      handleDelete={handleDelete}
+                      setPaymentCategory={setPaymentCategory}
+                      setShowPaymentOptions={setShowPaymentOptions}
+                      setCategoryType={setCategoryType}
+                      getProgressColor={getProgressColor}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
           )}
         </View>
         {/* Variable Expenses */}
         <View>
-          <View className="flex-row  justify-between items-center mb-3 px-1">
-            <Text className="text-sm w-10/12 font-bold text-app-text-primary">
-              📊 Variable Expenses - Budgeted: KES{" "}
-              {variableExpensesStats.budgeted?.toLocaleString() || 0} | Spent:
-              KES {variableExpensesStats.spent?.toLocaleString() || 0}
-            </Text>
-            {variableExpenses.length > 0 && (
+          <View className="bg-app-accent-light rounded-xl p-3 ">
+            <View className="flex-row items-start justify-between gap-2">
               <TouchableOpacity
-                onPress={() => openAddModal("variable")}
-                className="w-8 h-8 bg-app-accent-100 rounded-full flex items-center justify-center"
+                onPress={() => toggleSection("variable")}
+                className="flex-1"
                 activeOpacity={0.7}
               >
-                <Plus size={16} color="#1976D2" />
+                <View className="flex-row items-center gap-2 mb-1.5">
+                  <Text className="text-base">📊</Text>
+                  <Text className="font-bold text-md text-app-accent-dark uppercase">
+                    Variable Expenses
+                  </Text>
+                  {sectionsExpanded.variable ? (
+                    <ChevronUp size={14} color="#1976D2" />
+                  ) : (
+                    <ChevronDown size={14} color="#1976D2" />
+                  )}
+                </View>
+
+                <View className="flex-row flex-wrap gap-x-3 ml-6">
+                  <Text className="text-sm text-app-accent-dark">
+                    <Text className="font-medium">Budgeted: </Text>
+                    <Text className="font-bold">
+                      KES{" "}
+                      {variableExpensesStats.budgeted?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                  <Text className="text-sm text-app-accent-dark">
+                    <Text className="font-medium">Spent: </Text>
+                    <Text className="font-bold">
+                      KES {variableExpensesStats.spent?.toLocaleString() || 0}
+                    </Text>
+                  </Text>
+                </View>
               </TouchableOpacity>
-            )}
-          </View>
-          {variableExpenses.length === 0 ? (
-            <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
-              <View className="w-12 h-12 bg-app-accent-50 rounded-full items-center justify-center mb-2">
-                <Text className="text-xl">📊</Text>
-              </View>
-              <Text className="text-app-text-secondary font-medium mb-1">
-                No variable expenses
-              </Text>
-              <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
-                Add flexible expenses like groceries and entertainment
-              </Text>
-              <TouchableOpacity
-                onPress={() => openAddModal("variable")}
-                className="px-5 py-2 bg-app-accent rounded-full flex-row items-center gap-2"
-                activeOpacity={0.8}
-              >
-                <Plus size={14} color="white" />
-                <Text className="text-white font-medium text-sm">
-                  Add Variable Expense
-                </Text>
-              </TouchableOpacity>
+
+              {variableExpenses.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => openAddModal("variable")}
+                  className="w-8 h-8 bg-app-accent-100 rounded-full items-center justify-center"
+                  activeOpacity={0.7}
+                >
+                  <Plus size={14} color="#1976D2" />
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            variableExpenses.map((expense: any, idx: number) => (
-              <ExpenseCard
-                key={idx}
-                expense={expense}
-                type="variable"
-                editingItems={editingItems}
-                toggleEdit={toggleEdit}
-                updateItem={updateItem}
-                handleDelete={handleDelete}
-                setPaymentCategory={setPaymentCategory}
-                setShowPaymentOptions={setShowPaymentOptions}
-                setCategoryType={setCategoryType}
-                getProgressColor={getProgressColor}
-              />
-            ))
+          </View>
+          {sectionsExpanded.variable && (
+            <View className="min-h-[120px]">
+              {variableExpenses.length === 0 ? (
+                <View className="w-full py-6 bg-app-background border-2 border-dashed border-app-border rounded-2xl items-center">
+                  <View className="w-12 h-12 bg-app-accent-50 rounded-full items-center justify-center mb-2">
+                    <Text className="text-xl">📊</Text>
+                  </View>
+                  <Text className="text-app-text-secondary font-medium mb-1">
+                    No variable expenses
+                  </Text>
+                  <Text className="text-app-text-tertiary text-xs mb-3 text-center px-4">
+                    Add flexible expenses like groceries and entertainment
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => openAddModal("variable")}
+                    className="px-5 py-2 bg-app-accent rounded-full flex-row items-center gap-2"
+                    activeOpacity={0.8}
+                  >
+                    <Plus size={14} color="white" />
+                    <Text className="text-white font-medium text-sm">
+                      Add Variable Expense
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="bg-white rounded-2xl  p-4">
+                  {variableExpenses.map((expense: any, idx: number) => (
+                    <ExpenseCard
+                      key={idx}
+                      expense={expense}
+                      type="variable"
+                      editingItems={editingItems}
+                      toggleEdit={toggleEdit}
+                      updateItem={updateItem}
+                      handleDelete={handleDelete}
+                      setPaymentCategory={setPaymentCategory}
+                      setShowPaymentOptions={setShowPaymentOptions}
+                      setCategoryType={setCategoryType}
+                      getProgressColor={getProgressColor}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
           )}
         </View>
       </ScrollView>

@@ -4,7 +4,6 @@ import { useBudgetStore } from "@/store/budgetStore";
 import { useState } from "react";
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
@@ -66,7 +65,7 @@ function RecordPayment({
       visible={showPaymentScreen}
       onRequestClose={() => setShowPaymentScreen(false)}
     >
-      <SafeAreaView className="flex-1 bg-white">
+      <View className="flex-1 bg-white">
         <StatusBar barStyle="dark-content" backgroundColor="white" />
 
         <AppleStyleHeader
@@ -161,17 +160,22 @@ function RecordPayment({
             onPress={async () => {
               if (selectedCategory && numericAmount > 0 && categoryType) {
                 try {
-                  const result = await recordPayment(selectedCategory.name, numericAmount, categoryType, note);
-                  if (result.success) {
+                  const result = await recordPayment(
+                    selectedCategory.id,
+                    numericAmount,
+                    categoryType,
+                    note
+                  );
+                  if (result) {
                     setPaymentAmount(numericAmount);
                     setShowPaymentScreen(false);
                     setSelectedCategory(null);
                     resetPaymentData();
                   } else {
-                    console.error('Failed to record payment:', result.error);
+                    console.error("Failed to record payment:", result.error);
                   }
                 } catch (error) {
-                  console.error('Error recording payment:', error);
+                  console.error("Error recording payment:", error);
                 }
               }
             }}
@@ -183,7 +187,7 @@ function RecordPayment({
             </Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }

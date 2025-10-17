@@ -3,7 +3,6 @@ import { Expense, PaymentData } from "@/interfaces/interfaces";
 import { useState } from "react";
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
@@ -92,7 +91,7 @@ function PayViaMpesa({
       visible={showPaymentScreen && !!selectedCategory}
       onRequestClose={() => setShowPaymentScreen(false)}
     >
-      <SafeAreaView className="flex-1 bg-white">
+      <View className="flex-1 bg-white">
         <AppleStyleHeader
           title="Pay via M-Pesa"
           subText="Enter your payment details below"
@@ -322,7 +321,7 @@ function PayViaMpesa({
             </Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }

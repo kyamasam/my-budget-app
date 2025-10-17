@@ -13,7 +13,7 @@ interface SiteState {
   selectedSite: Site | null;
   workers: Worker[];
   sites: Site[]; // Added to store all sites
-  
+
   // Loading states
   isLoadingSite: boolean;
   isAddingMembers: boolean;
@@ -63,30 +63,28 @@ export const useSiteStore = create<SiteState>()(
       // Existing actions (backward compatibility)
       fetchSites: async () => {
         set({ isLoading: true, error: null });
-        console.log('-\n -\n -\n -\n -\n -\n -\n -\n -\n -\n fethching sites');
-        
-        
+        console.log("-\n -\n -\n -\n -\n -\n -\n -\n -\n -\n fethching sites");
+
         try {
           const response = await siteService.getSites();
-          
-          
-          if (response.success && response.data) {
-            set({ 
+
+          if (response && response.data) {
+            set({
               sites: response.data?.results,
               isLoading: false,
-              error: null 
+              error: null,
             });
           } else {
-            set({ 
+            set({
               isLoading: false,
-              error: response.error?.message || 'Failed to fetch sites'
+              error: response.error?.message || "Failed to fetch sites",
             });
           }
         } catch (error) {
-          console.error('Error in fetchSites:', error);
-          set({ 
+          console.error("Error in fetchSites:", error);
+          set({
             isLoading: false,
-            error: 'An unexpected error occurred while fetching sites'
+            error: "An unexpected error occurred while fetching sites",
           });
         }
       },
@@ -121,10 +119,9 @@ export const useSiteStore = create<SiteState>()(
         try {
           const response = await siteService.getCurrentSite();
 
-          console.log('current sire', response);
-          
+          console.log("current sire", response);
 
-          if (response.success && response.data) {
+          if (response && response.data) {
             set({
               selectedSite: response.data,
               isLoadingSite: false,
@@ -158,7 +155,7 @@ export const useSiteStore = create<SiteState>()(
         try {
           const response = await siteService.addMembers(siteId, request);
 
-          if (response.success) {
+          if (response) {
             // Refresh site data after successful addition
             await get().fetchCurrentSite(true);
             set({ isAddingMembers: false });
@@ -187,7 +184,7 @@ export const useSiteStore = create<SiteState>()(
         try {
           const response = await siteService.addManagers(siteId, request);
 
-          if (response.success) {
+          if (response) {
             // Refresh site data after successful addition
             await get().fetchCurrentSite(true);
             set({ isAddingManagers: false });

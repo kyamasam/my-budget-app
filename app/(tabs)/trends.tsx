@@ -1,15 +1,15 @@
+import { useBudgetStore } from "@/store/budgetStore";
 import React, { useState } from "react";
 import {
-  SafeAreaView,
+  Dimensions,
   ScrollView,
   StatusBar,
   Text,
-  View,
-  Dimensions,
   TouchableOpacity,
+  View,
 } from "react-native";
-import { useBudgetStore } from "@/store/budgetStore";
-import Svg, { Circle, Rect, Path, Text as SvgText } from "react-native-svg";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 const { width: screenWidth } = Dimensions.get("window");
 
@@ -44,7 +44,12 @@ export default function TrendsTab() {
   };
 
   // Custom Simple Pie Chart Component
-  const SimplePieChart = ({ data, centerX = 100, centerY = 100, radius = 80 }) => {
+  const SimplePieChart = ({
+    data,
+    centerX = 100,
+    centerY = 100,
+    radius = 80,
+  }) => {
     const total = data.reduce((sum, item) => sum + item.value, 0);
     let currentAngle = 0;
 
@@ -65,8 +70,8 @@ export default function TrendsTab() {
             `M ${centerX} ${centerY}`,
             `L ${x1} ${y1}`,
             `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
-            'Z'
-          ].join(' ');
+            "Z",
+          ].join(" ");
 
           currentAngle += angle;
 
@@ -94,13 +99,17 @@ export default function TrendsTab() {
 
   // Custom Bar Chart Component
   const SimpleBarChart = ({ data, height = 120 }) => {
-    const maxValue = Math.max(...data.map(item => item.value));
+    const maxValue = Math.max(...data.map((item) => item.value));
     const barWidth = 40;
     const barSpacing = 20;
     const chartWidth = data.length * (barWidth + barSpacing) - barSpacing;
 
     return (
-      <Svg height={height + 20} width={chartWidth} viewBox={`0 0 ${chartWidth} ${height + 20}`}>
+      <Svg
+        height={height + 20}
+        width={chartWidth}
+        viewBox={`0 0 ${chartWidth} ${height + 20}`}
+      >
         {data.map((item, index) => {
           const barHeight = (item.value / maxValue) * height;
           const x = index * (barWidth + barSpacing);
@@ -126,9 +135,13 @@ export default function TrendsTab() {
   const generalBreakdownData = [
     { value: totalDebts, color: "#EF4444", label: "Debt" },
     { value: fixedStats.spent, color: "#3B82F6", label: "Fixed Expenses" },
-    { value: variableStats.spent, color: "#F59E0B", label: "Variable Expenses" },
+    {
+      value: variableStats.spent,
+      color: "#F59E0B",
+      label: "Variable Expenses",
+    },
     { value: totalSavings, color: "#10B981", label: "Savings" },
-  ].filter(item => item.value > 0);
+  ].filter((item) => item.value > 0);
 
   // All plans breakdown data from store
   const allPlansData = [
@@ -152,7 +165,7 @@ export default function TrendsTab() {
       color: "#EF4444",
       label: debt.name,
     })),
-  ].filter(item => item.value > 0);
+  ].filter((item) => item.value > 0);
 
   // Bar chart data from store
   const barChartData = [
@@ -160,7 +173,7 @@ export default function TrendsTab() {
     { value: variableStats.spent, label: "Variable", color: "#F59E0B" },
     { value: totalSavings, label: "Savings", color: "#10B981" },
     { value: totalDebts, label: "Debt", color: "#EF4444" },
-  ].filter(item => item.value > 0);
+  ].filter((item) => item.value > 0);
 
   return (
     <SafeAreaView className="flex-1 bg-app-surface">
@@ -178,7 +191,7 @@ export default function TrendsTab() {
         </View>
 
         {/* Total Performance Card */}
-        <View className="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-app-border">
+        <View className="bg-white rounded-2xl p-6 mb-6  border border-app-border">
           <View className="flex-row items-center mb-4">
             <View className="w-10 h-10 bg-app-primary-100 rounded-full items-center justify-center mr-3">
               <Text className="text-xl">📊</Text>
@@ -192,14 +205,17 @@ export default function TrendsTab() {
             <Text className="text-2xl font-bold text-app-text-primary">
               {formatCurrency(totalSpent)} / {formatCurrency(totalIncome)}
             </Text>
-            <Text className={`text-sm mt-1 ${remaining >= 0 ? 'text-app-success' : 'text-app-danger'}`}>
-              {formatCurrency(Math.abs(remaining))} {remaining >= 0 ? 'remaining' : 'over budget'}
+            <Text
+              className={`text-sm mt-1 ${remaining >= 0 ? "text-app-success" : "text-app-danger"}`}
+            >
+              {formatCurrency(Math.abs(remaining))}{" "}
+              {remaining >= 0 ? "remaining" : "over budget"}
             </Text>
           </View>
         </View>
 
         {/* General Breakdown */}
-        <View className="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-app-border">
+        <View className="bg-white rounded-2xl p-6 mb-6  border border-app-border">
           <Text className="text-lg font-semibold text-app-warning mb-4">
             General Breakdown
           </Text>
@@ -209,17 +225,21 @@ export default function TrendsTab() {
             <View className="bg-app-gray-100 rounded-lg p-1 flex-row">
               <TouchableOpacity
                 onPress={() => setShowGeneralPie(true)}
-                className={`rounded-md px-4 py-2 mr-1 ${showGeneralPie ? 'bg-white' : 'bg-transparent'}`}
+                className={`rounded-md px-4 py-2 mr-1 ${showGeneralPie ? "bg-white" : "bg-transparent"}`}
               >
-                <Text className={`text-sm font-medium ${showGeneralPie ? 'text-app-text-primary' : 'text-app-text-secondary'}`}>
+                <Text
+                  className={`text-sm font-medium ${showGeneralPie ? "text-app-text-primary" : "text-app-text-secondary"}`}
+                >
                   Pie
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setShowGeneralPie(false)}
-                className={`rounded-md px-4 py-2 ${!showGeneralPie ? 'bg-white' : 'bg-transparent'}`}
+                className={`rounded-md px-4 py-2 ${!showGeneralPie ? "bg-white" : "bg-transparent"}`}
               >
-                <Text className={`text-sm font-medium ${!showGeneralPie ? 'text-app-text-primary' : 'text-app-text-secondary'}`}>
+                <Text
+                  className={`text-sm font-medium ${!showGeneralPie ? "text-app-text-primary" : "text-app-text-secondary"}`}
+                >
                   Bar
                 </Text>
               </TouchableOpacity>
@@ -239,7 +259,10 @@ export default function TrendsTab() {
               <View className="mt-4 w-full">
                 <View className="flex-row flex-wrap justify-between">
                   {generalBreakdownData.map((item, index) => (
-                    <View key={index} className="flex-row items-center mb-2 w-1/2">
+                    <View
+                      key={index}
+                      className="flex-row items-center mb-2 w-1/2"
+                    >
                       <View
                         className="w-3 h-3 rounded-full mr-2"
                         style={{ backgroundColor: item.color }}
@@ -256,7 +279,7 @@ export default function TrendsTab() {
         </View>
 
         {/* All Plans Breakdown */}
-        <View className="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-app-border">
+        <View className="bg-white rounded-2xl p-6 mb-6  border border-app-border">
           <Text className="text-lg font-semibold text-app-warning mb-4">
             All Plans Breakdown
           </Text>
@@ -266,17 +289,21 @@ export default function TrendsTab() {
             <View className="bg-app-gray-100 rounded-lg p-1 flex-row">
               <TouchableOpacity
                 onPress={() => setShowPlansPie(true)}
-                className={`rounded-md px-4 py-2 mr-1 ${showPlansPie ? 'bg-white' : 'bg-transparent'}`}
+                className={`rounded-md px-4 py-2 mr-1 ${showPlansPie ? "bg-white" : "bg-transparent"}`}
               >
-                <Text className={`text-sm font-medium ${showPlansPie ? 'text-app-text-primary' : 'text-app-text-secondary'}`}>
+                <Text
+                  className={`text-sm font-medium ${showPlansPie ? "text-app-text-primary" : "text-app-text-secondary"}`}
+                >
                   Pie
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setShowPlansPie(false)}
-                className={`rounded-md px-4 py-2 ${!showPlansPie ? 'bg-white' : 'bg-transparent'}`}
+                className={`rounded-md px-4 py-2 ${!showPlansPie ? "bg-white" : "bg-transparent"}`}
               >
-                <Text className={`text-sm font-medium ${!showPlansPie ? 'text-app-text-primary' : 'text-app-text-secondary'}`}>
+                <Text
+                  className={`text-sm font-medium ${!showPlansPie ? "text-app-text-primary" : "text-app-text-secondary"}`}
+                >
                   Bar
                 </Text>
               </TouchableOpacity>
@@ -296,7 +323,10 @@ export default function TrendsTab() {
               <View className="mt-4 w-full">
                 <View className="flex-row flex-wrap justify-between">
                   {allPlansData.slice(0, 6).map((item, index) => (
-                    <View key={index} className="flex-row items-center mb-2 w-1/2">
+                    <View
+                      key={index}
+                      className="flex-row items-center mb-2 w-1/2"
+                    >
                       <View
                         className="w-3 h-3 rounded-full mr-2"
                         style={{ backgroundColor: item.color }}
@@ -321,7 +351,7 @@ export default function TrendsTab() {
         </View>
 
         {/* Bar Chart Section */}
-        <View className="bg-white rounded-2xl p-6 shadow-sm border border-app-border">
+        <View className="bg-white rounded-2xl p-6  border border-app-border">
           <Text className="text-lg font-semibold text-app-warning mb-4">
             Spending Overview
           </Text>
@@ -333,7 +363,9 @@ export default function TrendsTab() {
               <View className="flex-row justify-around mt-4 w-full">
                 {barChartData.map((item, index) => (
                   <View key={index} className="items-center flex-1">
-                    <Text className="text-xs text-app-text-secondary">{item.label}</Text>
+                    <Text className="text-xs text-app-text-secondary">
+                      {item.label}
+                    </Text>
                     <Text className="text-xs font-medium text-app-text-primary">
                       {formatCurrency(item.value)}
                     </Text>

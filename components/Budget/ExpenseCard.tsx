@@ -77,7 +77,7 @@ function ExpenseCard({
       spent: parseFloat(editSpent) || 0,
       payments: expense.payments || [],
     };
-    updateItem(expense.name, newExpense, type as "fixed" | "variable");
+    updateItem(expense.id, newExpense, type as "fixed" | "variable");
   };
 
   if (isEditing) {
@@ -148,7 +148,7 @@ function ExpenseCard({
         setCategoryType(type);
         setShowPaymentOptions(true);
       }}
-      className="bg-white rounded-2xl p-4 mb-3 shadow-sm"
+      className="bg-white rounded-2xl p-4 mb-3 "
       activeOpacity={0.7}
     >
       {/* Header */}

@@ -123,9 +123,9 @@ export default function ForgetPasswordComponent() {
             <View className="items-center">
               <Text className="text-gray-500 text-sm">
                 You remember you password?{' '}
-                <TouchableOpacity onPress={() => router.back()}>
+                {/* <TouchableOpacity onPress={() => router.back()}>
                   <Text className="text-blue-500 font-medium">Sign in</Text>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
               </Text>
             </View>
           </View>

@@ -1,14 +1,11 @@
 // services/api.js
 import axios from "axios";
-import { useRouter } from "expo-router";
+import { router } from "expo-router";
 import { useUserStore } from "../store/userStore";
-import { handleErrorWithToast } from "../utils/errorHandler";
-const router = useRouter();
-
 // Create an axios instance
 const api = axios.create({
-  baseURL: process.env.API_BASE_URL || "http://167.86.92.49:8000/api",
-  // baseURL: "http://localhost:8000/api",
+  // baseURL: process.env.API_BASE_URL || "http://167.86.92.49:8000/api",
+  baseURL: "https://api.fastduka.co.ke/api",
   timeout: Number(process.env.API_TIMEOUT) || 10000,
 });
 
@@ -49,7 +46,6 @@ const refreshAccessToken = async () => {
     return access;
   } catch (error) {
     console.error("Token refresh failed:", error);
-    router.replace("/login");
 
     // If refresh fails, logout user
     const store = useUserStore.getState();
@@ -96,7 +92,7 @@ api.interceptors.response.use(
 
         // Handle logout/redirect logic here if needed
         // For React Native with Expo Router, you might want to:
-        // router.replace('/login');
+        router.replace("/login");
 
         return Promise.reject(refreshError);
       }
@@ -116,23 +112,10 @@ export async function apiRequest(method, endpoint, data = null, headers = {}) {
       headers,
     });
 
-    return {
-      success: true,
-      data: response.data,
-      status: response.status,
-    };
+    return response.data;
   } catch (error) {
-    console.log("Full error object:", error.config?.url);
     console.error(`API Request Error [${method} ${endpoint}]:`, error);
-
-    // Use standardized error for consistent error handling
-    const standardizedError = handleErrorWithToast(error);
-
-    return {
-      success: false,
-      error: standardizedError,
-      status: standardizedError.status,
-    };
+    throw error;
   }
 }
 
@@ -146,30 +129,18 @@ export async function apiRequestNoAuth(
   try {
     const response = await axios.request({
       method,
-      url: `${api.defaults.baseURL}/${endpoint}`,
+      url: `${api.defaults.baseURL}/${endpoint}/`,
       data,
       headers,
       timeout: 10000,
     });
 
-    return {
-      success: true,
-      data: response.data,
-      status: response.status,
-    };
+    return response.data;
   } catch (error) {
     console.error(
       `API Request (No Auth) Error [${method} ${endpoint}]:`,
       error
     );
-
-    // Use standardized error for consistent error handling
-    const standardizedError = handleErrorWithToast(error);
-
-    return {
-      success: false,
-      error: standardizedError,
-      status: standardizedError.status,
-    };
+    throw error;
   }
 }
